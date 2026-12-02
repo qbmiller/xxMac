@@ -668,3 +668,20 @@
 "calendar.almanac.level" = "宜忌等第";
 "calendar.almanac.peng" = "彭祖百忌";
 "calendar.almanac.nayin" = "纳音";
+
+"tool.plugins" = "扩展";
+"function.plugins.general" = "已安装扩展";
+"plugins.install" = "安装扩展…";
+"plugins.remove" = "移除扩展";
+"plugins.cancel" = "取消";
+"plugins.remove_confirm" = "从 xxMac 移除此扩展？";
+"plugins.imports.title" = "Spring Imports 快速查看";
+"plugins.imports.help" = "在 Finder 选中 .imports 文件后按空格预览。如未生效，请在「系统设置 → 通用 → 登录项与扩展 → 快速查看」中启用 xxMac Spring Imports。";
+"plugins.imports.missing" = "打包并安装 xxMac 应用后可使用 Finder 预览。";
+"plugins.error.invalid_package" = "此文件不是有效的 xxMac 扩展包。";
+"plugins.error.incompatible_api" = "此扩展与当前 xxMac PluginKit 版本不兼容。";
+"plugins.error.untrusted_signature" = "扩展必须与 xxMac 使用同一签名团队或签名身份。";
+"plugins.error.already_installed" = "已安装相同标识的扩展。";
+"plugins.error.restart_required" = "请重启 xxMac 后重新安装此扩展。";
+"plugins.error.missing_factory" = "扩展的入口类未实现 XXMacPluginFactory。";
+"common.plugins_config_desc" = "扩展包保存在本机的 ~/Library/Application Support/xxMac/Plugins，独立于配置目录迁移和导出。Spring Imports 快速查看无需保存配置文件。";

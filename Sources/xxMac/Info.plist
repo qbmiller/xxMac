@@ -47,6 +47,26 @@
 	<string>https://github.com/qbmiller/xxMac/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>FIz0dUmrdDsIDwPOXNJB11KNOgIYer0CodYoHLoxzAM=</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.xiaomi318.xxmac.spring-imports</string>
+			<key>UTTypeDescription</key>
+			<string>Spring Imports</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>imports</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>XXLastUpdated</key>
 	<string>2026-11-25</string>
 </dict>

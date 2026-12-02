@@ -14,7 +14,8 @@ let package = Package(
             targets: ["xxMac"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/soffes/HotKey", from: "0.1.3")
+        .package(url: "https://github.com/soffes/HotKey", from: "0.1.3"),
+        .package(path: "Plugins/PluginKit")
     ],
     targets: [
         // Official Sparkle 2.10.1 SwiftPM artifact and checksum from its release manifest.
@@ -28,7 +29,8 @@ let package = Package(
         ),
         .executableTarget(
             name: "xxMac",
-            dependencies: ["HotKey", "TodoWidgetShared", "Sparkle"],
+            dependencies: ["HotKey", "TodoWidgetShared", "Sparkle",
+                           .product(name: "xxMacPluginKit", package: "PluginKit")],
             exclude: ["Info.plist"], // Exclude from default build rules to avoid "forbidden resource" error
             resources: [],
             linkerSettings: [

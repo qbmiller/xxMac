@@ -389,6 +389,7 @@ private extension ToolType {
         case .todo: return .mint
         case .calendar: return .red
         case .lockAI: return .green
+        case .plugins: return .indigo
         case .about: return .cyan
         }
     }
@@ -738,6 +739,8 @@ struct ConfigurationView: View {
             LockAISettingsView()
         case .lockAIScreen:
             LockAIScreenSettingsView()
+        case .pluginsGeneral:
+            PluginSettingsView()
         case .aboutInfo:
             AboutSettingsView()
         default:

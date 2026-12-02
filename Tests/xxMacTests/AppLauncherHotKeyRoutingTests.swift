@@ -20,26 +20,37 @@ final class AppLauncherHotKeyRoutingTests: XCTestCase {
         let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil,
                                          virtualKey: CGKeyCode(Key.f18.carbonKeyCode), keyDown: true))
         event.flags = [.maskControl, .maskAlternate]
-        func pressShortcut() {
-            _ = CarbonHotKeyRegistration.handleTap(type: .keyDown, event: event)
+        func pressShortcut() -> Unmanaged<CGEvent>? {
+            let result = CarbonHotKeyRegistration.handleTap(type: .keyDown, event: event)
+            let dispatched = expectation(description: "Drain queued shortcut delivery")
+            DispatchQueue.main.async { dispatched.fulfill() }
+            wait(for: [dispatched], timeout: 1)
+            return result
         }
 
-        pressShortcut()
+        XCTAssertNil(pressShortcut(), "An app shortcut must not type into the frontmost app")
         XCTAssertEqual(launchedPaths, [shortcut.appPath], "App shortcuts must still fire when Carbon delivery is unavailable")
 
         let first = manager.pauseHotKeys()
         let second = manager.pauseHotKeys()
-        pressShortcut()
+        XCTAssertNotNil(pressShortcut())
         XCTAssertEqual(launchedPaths.count, 1)
         manager.resumeHotKeys(first)
-        pressShortcut()
+        XCTAssertNotNil(pressShortcut())
         XCTAssertEqual(launchedPaths.count, 1)
         manager.resumeHotKeys(second)
-        pressShortcut()
+        XCTAssertNil(pressShortcut())
+        XCTAssertEqual(launchedPaths.count, 2)
+
+        event.setIntegerValueField(.keyboardEventAutorepeat, value: 1)
+        // Use a fresh registration so Carbon/tap deduplication cannot mask a repeat.
+        let pause = manager.pauseHotKeys()
+        manager.resumeHotKeys(pause)
+        XCTAssertNil(pressShortcut())
         XCTAssertEqual(launchedPaths.count, 2)
 
         manager.removeShortcut(id: shortcut.id)
-        pressShortcut()
+        XCTAssertNotNil(pressShortcut())
         XCTAssertEqual(launchedPaths.count, 2)
     }
 }

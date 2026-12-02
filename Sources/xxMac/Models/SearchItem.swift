@@ -12,6 +12,7 @@ enum SearchResultType {
     case bookmark
     case browserHistory
     case launcherHistory
+    case plugin
 }
 
 enum LauncherHistoryKind: String, Codable, Hashable {

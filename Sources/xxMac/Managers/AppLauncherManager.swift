@@ -43,24 +43,13 @@ class AppLauncherManager: ObservableObject {
     init(preferencesStore: PreferencesStore = .shared, launchApplication: ((String) -> Void)? = nil) {
         self.preferencesStore = preferencesStore
         self.launchApplication = launchApplication
-        loadShortcuts()
-    }
-
-    deinit {
-        registeredShortcutIDs.forEach {
-            ShortcutRegistryStore.shared.unregister(action: .appLauncher($0))
-        }
-    }
-    
-    private func loadShortcuts() {
-        if let data = preferencesStore.data(forKey: userDefaultsKey),
-           let decoded = try? JSONDecoder().decode([AppShortcut].self, from: data) {
-            shortcuts = decoded
-        }
-        
-        // Ensure Finder is present
+        let savedShortcuts = preferencesStore.data(forKey: userDefaultsKey)
+            .flatMap { try? JSONDecoder().decode([AppShortcut].self, from: $0) } ?? []
         let finderPath = AppDefaultSettings.AppLauncher.finderPath
-        if !shortcuts.contains(where: { $0.appPath == finderPath }) {
+        let hasFinderShortcut = savedShortcuts.contains { $0.appPath == finderPath }
+        if hasFinderShortcut {
+            _shortcuts = Published(initialValue: savedShortcuts)
+        } else {
             let finderShortcut = AppShortcut(
                 appName: "Finder",
                 appPath: finderPath,
@@ -68,10 +57,17 @@ class AppLauncherManager: ObservableObject {
                 modifiers: [],
                 isEnabled: AppDefaultSettings.AppLauncher.finderEnabled
             )
-            shortcuts.insert(finderShortcut, at: 0) // Add to top
+            _shortcuts = Published(initialValue: [finderShortcut] + savedShortcuts)
+            saveShortcuts()
         }
         
         refreshHotKeys()
+    }
+
+    deinit {
+        registeredShortcutIDs.forEach {
+            ShortcutRegistryStore.shared.unregister(action: .appLauncher($0))
+        }
     }
     
     private func saveShortcuts() {
@@ -145,7 +141,11 @@ class AppLauncherManager: ObservableObject {
             registeredShortcutIDs.insert(shortcut.id)
 
             guard !pauseState.isPaused else { continue }
-            let hotKey = CarbonHotKeyRegistration(configuration: configuration, name: "appLauncher.\(shortcut.appName)") { [weak self] in
+            let hotKey = CarbonHotKeyRegistration(
+                configuration: configuration,
+                name: "appLauncher.\(shortcut.appName)",
+                consumesKeyDown: true
+            ) { [weak self] in
                 self?.launchOrActivateApp(path: shortcut.appPath)
             }
             hotKeys[shortcut.id] = hotKey

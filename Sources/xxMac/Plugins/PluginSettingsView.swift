@@ -1,0 +1,89 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+struct PluginSettingsView: View {
+    @ObservedObject private var manager = PluginManager.shared
+    @State private var error: String?
+    @State private var pendingRemoval: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text(L10n.t("tool.plugins")).font(.headline)
+                Spacer()
+                Button(L10n.t("plugins.install"), action: choosePlugin)
+            }
+
+            GroupBox {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(L10n.t("plugins.imports.title"), systemImage: "doc.text.magnifyingglass")
+                        .font(.headline)
+                    Text(L10n.t(manager.hasImportsPreview ? "plugins.imports.help" : "plugins.imports.missing"))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(4)
+            }
+
+            ForEach(manager.entries) { entry in
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Toggle(entry.name, isOn: Binding(
+                                get: { manager.entries.first(where: { $0.id == entry.id })?.enabled == true },
+                                set: { manager.setEnabled($0, id: entry.id) }
+                            ))
+                            Spacer()
+                            Button(L10n.t("plugins.remove")) { pendingRemoval = entry.id }
+                        }
+                        if let error = entry.error {
+                            Text(error).foregroundStyle(.red)
+                        }
+                        if let settings = manager.settingsView(id: entry.id) {
+                            settings
+                        }
+                    }
+                    .padding(4)
+                }
+            }
+
+            if let error {
+                Text(error).foregroundStyle(.red)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .alert(L10n.t("plugins.remove"), isPresented: Binding(
+            get: { pendingRemoval != nil },
+            set: { if !$0 { pendingRemoval = nil } }
+        ), presenting: pendingRemoval) { id in
+            Button(L10n.t("plugins.remove"), role: .destructive) {
+                do {
+                    try manager.remove(id: id)
+                    error = nil
+                } catch {
+                    self.error = error.localizedDescription
+                }
+            }
+            Button(L10n.t("plugins.cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(L10n.t("plugins.remove_confirm"))
+        }
+    }
+
+    private func choosePlugin() {
+        let panel = NSOpenPanel()
+        panel.title = L10n.t("plugins.install")
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.treatsFilePackagesAsDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try manager.install(from: url)
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

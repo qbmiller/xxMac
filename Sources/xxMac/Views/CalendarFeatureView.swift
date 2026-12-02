@@ -629,6 +629,7 @@ private struct CalendarHeaderView: View {
                         .foregroundStyle(isPinned ? Color.accentColor : .secondary)
                 }
                 .buttonStyle(.plain)
+                .focusable(false)
                 .help(L10n.t(isPinned ? "calendar.unpin" : "calendar.pin"))
                 .accessibilityLabel(L10n.t(isPinned ? "calendar.unpin" : "calendar.pin"))
             }

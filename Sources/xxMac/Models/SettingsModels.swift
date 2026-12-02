@@ -138,6 +138,7 @@ enum ToolType: String, CaseIterable, Identifiable {
     case todo = "tool.todo"
     case calendar = "tool.calendar"
     case lockAI = "tool.lock_ai"
+    case plugins = "tool.plugins"
     case about = "tool.about"
     
     var id: String { rawValue }
@@ -159,6 +160,7 @@ enum ToolType: String, CaseIterable, Identifiable {
         case .todo: return "checklist"
         case .calendar: return "calendar"
         case .lockAI: return "lock.shield"
+        case .plugins: return "puzzlepiece.extension"
         case .about: return "info.circle"
         }
     }
@@ -223,6 +225,7 @@ enum FunctionType: String, CaseIterable, Identifiable {
     case lockAIScreen = "function.lock_ai.screen"
     
     // About
+    case pluginsGeneral = "function.plugins.general"
     case aboutInfo = "function.about.info"
     
     var id: String { rawValue }
@@ -251,6 +254,7 @@ enum FunctionType: String, CaseIterable, Identifiable {
         case .calendarGeneral: return "calendar"
         case .lockAIGeneral: return "lock.shield"
         case .lockAIScreen: return "display"
+        case .pluginsGeneral: return "puzzlepiece.extension"
         case .aboutInfo: return "info.circle"
         default: return "gear"
         }
@@ -330,6 +334,7 @@ struct ToolOption: Identifiable, Hashable {
             ToolFunction(type: .lockAIGeneral),
             ToolFunction(type: .lockAIScreen)
         ]),
+        ToolOption(type: .plugins, functions: [ToolFunction(type: .pluginsGeneral)]),
         ToolOption(type: .about, functions: [
             ToolFunction(type: .aboutInfo)
         ])

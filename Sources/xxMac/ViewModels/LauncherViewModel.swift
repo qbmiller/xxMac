@@ -144,6 +144,14 @@ class LauncherViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        NotificationCenter.default.publisher(for: PluginManager.entriesDidChange)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self, self.mode == .launcher, !self.query.isEmpty else { return }
+                self.performLauncherSearch(query: self.query)
+            }
+            .store(in: &cancellables)
+
         // Refresh launcher results when app index changes (e.g. after path updates / async rescan).
         AppSearchManager.shared.$apps
             .receive(on: RunLoop.main)
@@ -397,7 +405,8 @@ class LauncherViewModel: ObservableObject {
         let exactShortcutResults = quickShortcutActivation.map {
             coexistingQuickShortcutResults(for: $0.state)
         } ?? []
-        let newResults = exactShortcutResults + appResults + windowCommands + fallbackShortcuts
+        let pluginResults = MainActor.assumeIsolated { PluginManager.shared.search(trimmedQuery) }
+        let newResults = exactShortcutResults + appResults + windowCommands + pluginResults + fallbackShortcuts
         self.results = newResults
         self.selectedIndex = 0
         let preview = newResults.prefix(8).map { $0.title }.joined(separator: ", ")

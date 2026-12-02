@@ -13,6 +13,10 @@ WIDGET_DERIVED_DATA=".build/TodoWidgetDerivedData"
 WIDGET_PRODUCT="$WIDGET_DERIVED_DATA/Build/Products/Release/TodoWidgetExtension.appex"
 WIDGET_ENTITLEMENTS="TodoWidget/TodoWidgetExtension/TodoWidgetExtension.entitlements"
 EMBEDDED_WIDGET="$APP_BUNDLE/Contents/PlugIns/TodoWidgetExtension.appex"
+PREVIEW_SOURCE="Plugins/ImportsPreview"
+EMBEDDED_PREVIEW="$APP_BUNDLE/Contents/PlugIns/ImportsPreview.appex"
+PLUGIN_KIT_NAME="libxxMacPluginKit.dylib"
+EMBEDDED_PLUGIN_KIT="$APP_BUNDLE/Contents/Frameworks/$PLUGIN_KIT_NAME"
 
 # Signing Identity (Default: "qbmiller" for stable local signing)
 # To use your Apple ID, create a certificate in Xcode (Settings > Accounts > Manage Certificates)
@@ -82,8 +86,15 @@ if [ -d "Resources" ]; then
     cp -R Resources/. "$APP_BUNDLE/Contents/Resources/"
 fi
 
-# 6. Embed the widget extension
-cp -R "$WIDGET_PRODUCT" "$EMBEDDED_WIDGET"
+# 6. Embed the widget and Quick Look extensions
+cp -R "$WIDGET_PRODUCT" "$EMBEDDED_WIDGET" || exit 1
+mkdir -p "$EMBEDDED_PREVIEW/Contents/MacOS" || exit 1
+cp "$PREVIEW_SOURCE/Info.plist" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD_VERSION" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
+xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 -parse-as-library -application-extension \
+    -module-name ImportsPreview -Xlinker -e -Xlinker _NSExtensionMain \
+    "$PREVIEW_SOURCE/PreviewProvider.swift" -o "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview" || exit 1
 
 # Embed Sparkle's framework, including its installer/launcher helpers.
 SPARKLE_FRAMEWORK=""
@@ -98,6 +109,7 @@ if [ ! -d "$SPARKLE_FRAMEWORK" ]; then
     exit 1
 fi
 mkdir -p "$APP_BUNDLE/Contents/Frameworks"
+cp "$BUILD_DIR/$PLUGIN_KIT_NAME" "$EMBEDDED_PLUGIN_KIT" || exit 1
 ditto "$SPARKLE_FRAMEWORK" "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP_BUNDLE/Contents/MacOS/$APP_NAME" || exit 1
 
@@ -125,6 +137,9 @@ sign_bundles() {
     codesign --force --verbose --sign "$identity" "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework" || return 1
     codesign --force --verbose --sign "$identity" \
         --entitlements "$WIDGET_ENTITLEMENTS" "$EMBEDDED_WIDGET" || return 1
+    codesign --force --verbose --sign "$identity" "$EMBEDDED_PLUGIN_KIT" || return 1
+    codesign --force --verbose --sign "$identity" \
+        --entitlements "$PREVIEW_SOURCE/ImportsPreview.entitlements" "$EMBEDDED_PREVIEW" || return 1
     codesign --force --verbose --sign "$identity" \
         --entitlements "$APP_ENTITLEMENTS" "$APP_BUNDLE" || return 1
 }
@@ -148,6 +163,8 @@ sign_bundles "$SIGNING_IDENTITY" || {
 
 # 9. Verify nested signatures and signed entitlements
 codesign --verify --strict --verbose=2 "$EMBEDDED_WIDGET" || exit 1
+codesign --verify --strict --verbose=2 "$EMBEDDED_PREVIEW" || exit 1
+codesign --verify --strict --verbose=2 "$EMBEDDED_PLUGIN_KIT" || exit 1
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" || exit 1
 
 SIGNED_APP_ENTITLEMENTS="$(mktemp -t xxmac-app-entitlements).plist"
@@ -245,6 +262,9 @@ case "$INSTALL_RESPONSE" in
         # the gallery showing the previous set of sizes after a local update.
         /usr/bin/pluginkit -a "$APPLICATIONS_APP_PATH/Contents/PlugIns/TodoWidgetExtension.appex" || {
             echo "警告：小组件重新注册失败，请重新登录后检查小组件库。"
+        }
+        /usr/bin/pluginkit -a "$APPLICATIONS_APP_PATH/Contents/PlugIns/ImportsPreview.appex" || {
+            echo "警告：Quick Look 扩展注册失败，请在系统设置中检查。"
         }
         killall chronod 2>/dev/null || true
         killall NotificationCenter 2>/dev/null || true

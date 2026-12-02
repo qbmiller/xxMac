@@ -650,3 +650,20 @@
 "calendar.todo.retry" = "Retry";
 "calendar.pin" = "Pin calendar (⌘P)";
 "calendar.unpin" = "Unpin calendar (⌘P)";
+
+"tool.plugins" = "Extensions";
+"function.plugins.general" = "Installed Extensions";
+"plugins.install" = "Install Extension…";
+"plugins.remove" = "Remove Extension";
+"plugins.cancel" = "Cancel";
+"plugins.remove_confirm" = "Remove this extension from xxMac?";
+"plugins.imports.title" = "Spring Imports Quick Look";
+"plugins.imports.help" = "Select an .imports file in Finder and press Space to preview it. If needed, enable xxMac Spring Imports in System Settings → General → Login Items & Extensions → Quick Look.";
+"plugins.imports.missing" = "Build and install the xxMac app bundle to enable Finder previews.";
+"plugins.error.invalid_package" = "This is not a valid xxMac extension package.";
+"plugins.error.incompatible_api" = "This extension requires a different xxMac PluginKit version.";
+"plugins.error.untrusted_signature" = "The extension must be signed by the same team or identity as xxMac.";
+"plugins.error.already_installed" = "An extension with this identifier is already installed.";
+"plugins.error.restart_required" = "Restart xxMac before installing this extension again.";
+"plugins.error.missing_factory" = "The extension’s principal class does not implement XXMacPluginFactory.";
+"common.plugins_config_desc" = "Installed extensions live in ~/Library/Application Support/xxMac/Plugins on this Mac. Changing or exporting the configuration folder does not move or copy extensions. Spring Imports Quick Look keeps no files in the configuration folder.";

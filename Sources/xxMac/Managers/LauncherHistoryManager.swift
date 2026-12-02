@@ -158,7 +158,7 @@ final class LauncherHistoryManager: ObservableObject {
                 iconName: item.iconName,
                 query: trimmedQuery
             )
-        case .launcherHistory, .clipboard, .snippet, .quickShortcutOutput, .bookmark, .browserHistory:
+        case .plugin, .launcherHistory, .clipboard, .snippet, .quickShortcutOutput, .bookmark, .browserHistory:
             return nil
         }
     }

@@ -12,6 +12,7 @@ final class CarbonHotKeyRegistration {
         let keyCode: Int64
         let modifiers: CGEventFlags
         let name: String
+        let consumesKeyDown: Bool
         let handler: () -> Void
     }
 
@@ -60,7 +61,12 @@ final class CarbonHotKeyRegistration {
     private let name: String
     private var eventHotKey: EventHotKeyRef?
 
-    init?(configuration: HotKeyConfiguration, name: String = "unnamed", handler: @escaping () -> Void) {
+    init?(
+        configuration: HotKeyConfiguration,
+        name: String = "unnamed",
+        consumesKeyDown: Bool = false,
+        handler: @escaping () -> Void
+    ) {
         Self.installEventHandlerIfNeeded()
 
         id = Self.nextID
@@ -73,6 +79,7 @@ final class CarbonHotKeyRegistration {
             keyCode: Int64(configuration.key.carbonKeyCode),
             modifiers: Self.cgEventFlags(from: configuration.modifiers),
             name: name,
+            consumesKeyDown: consumesKeyDown,
             handler: handler
         )
         Self.installEventTapIfNeeded()
@@ -179,14 +186,18 @@ final class CarbonHotKeyRegistration {
         }
 
         let eventMask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.flagsChanged.rawValue)
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .listenOnly,
-            eventsOfInterest: CGEventMask(eventMask),
-            callback: carbonHotKeyEventTapCallback,
-            userInfo: nil
-        ) else {
+        func createTap(options: CGEventTapOptions) -> CFMachPort? {
+            CGEvent.tapCreate(
+                tap: .cgSessionEventTap,
+                place: .headInsertEventTap,
+                options: options,
+                eventsOfInterest: CGEventMask(eventMask),
+                callback: carbonHotKeyEventTapCallback,
+                userInfo: nil
+            )
+        }
+        let activeTap = createTap(options: .defaultTap)
+        guard let tap = activeTap ?? createTap(options: .listenOnly) else {
             logger.error("event tap fallback creation failed")
             return
         }
@@ -197,7 +208,7 @@ final class CarbonHotKeyRegistration {
             CFRunLoopAddSource(CFRunLoopGetMain(), eventTapRunLoopSource, .commonModes)
         }
         CGEvent.tapEnable(tap: tap, enable: true)
-        logger.notice("event tap fallback started")
+        logger.notice("event tap fallback started canConsume=\(activeTap != nil)")
     }
 
     private static func stopEventTapIfUnused() {
@@ -235,6 +246,16 @@ final class CarbonHotKeyRegistration {
 
         for (id, registration) in tapRegistrations
         where registration.keyCode == keyCode && registration.modifiers == modifiers {
+            if registration.consumesKeyDown {
+                if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+                    // Return to the event tap before opening or activating the target app.
+                    DispatchQueue.main.async {
+                        guard let current = tapRegistrations[id] else { return }
+                        fire(id: id, source: "tap", name: current.name, handler: current.handler)
+                    }
+                }
+                return nil
+            }
             fire(id: id, source: "tap", name: registration.name, handler: registration.handler)
             break
         }

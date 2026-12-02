@@ -297,6 +297,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDele
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Initialize file-backed configuration before any manager reads settings.
         _ = ConfigDirectoryManager.shared
+        PluginManager.shared.start()
         _ = PreferencesStore.shared
         _ = GeneralSettingsManager.shared
         _ = UpdateManager.shared
