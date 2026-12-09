@@ -298,6 +298,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDele
         // Initialize file-backed configuration before any manager reads settings.
         _ = ConfigDirectoryManager.shared
         PluginManager.shared.start()
+        NSApp.servicesProvider = ImportsPreviewService.shared
         _ = PreferencesStore.shared
         _ = GeneralSettingsManager.shared
         _ = UpdateManager.shared

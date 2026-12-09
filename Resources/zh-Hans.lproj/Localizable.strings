@@ -583,7 +583,7 @@
 "input.policy.keepCurrent" = "保持当前";
 "input.websites_hint" = "支持 Chrome、Edge 和 Safari。网站规则优先于应用规则，多条命中时使用第一条。";
 "input.address_source" = "地址栏输入法";
-"input.address_hint" = "地址栏规则优先于网站规则。返回网页时重新应用页面规则，无规则时恢复进入地址栏前的输入法。";
+"input.address_hint" = "每次进入地址栏只自动切换一次，聚焦期间保留手动选择。返回网页时应用页面规则，无规则时恢复进入地址栏前的输入法。";
 "input.add_website" = "添加网站规则…";
 "input.move_up" = "提高优先级";
 "input.move_down" = "降低优先级";
@@ -678,10 +678,16 @@
 "plugins.imports.title" = "Spring Imports 快速查看";
 "plugins.imports.help" = "在 Finder 选中 .imports 文件后按空格预览。如未生效，请在「系统设置 → 通用 → 登录项与扩展 → 快速查看」中启用 xxMac Spring Imports。";
 "plugins.imports.missing" = "打包并安装 xxMac 应用后可使用 Finder 预览。";
+"plugins.imports.suffixes" = "自定义文件后缀";
+"plugins.imports.save" = "保存后缀";
+"plugins.imports.suffixes_help" = "用逗号或空格分隔多个后缀。保存后，在 Finder 中右键单个文件，选择「服务 → 用 xxMac 预览文本」。";
+"plugins.imports.invalid_suffix" = "请输入有效的文件后缀，例如 .conf 或 .config.json。";
+"plugins.imports.select_one" = "请在 Finder 中选中一个文件。";
+"plugins.imports.unmatched" = "请先在 xxMac 的「设置 → 扩展」中添加此文件的后缀。";
 "plugins.error.invalid_package" = "此文件不是有效的 xxMac 扩展包。";
 "plugins.error.incompatible_api" = "此扩展与当前 xxMac PluginKit 版本不兼容。";
 "plugins.error.untrusted_signature" = "扩展必须与 xxMac 使用同一签名团队或签名身份。";
 "plugins.error.already_installed" = "已安装相同标识的扩展。";
 "plugins.error.restart_required" = "请重启 xxMac 后重新安装此扩展。";
 "plugins.error.missing_factory" = "扩展的入口类未实现 XXMacPluginFactory。";
-"common.plugins_config_desc" = "扩展包保存在本机的 ~/Library/Application Support/xxMac/Plugins，独立于配置目录迁移和导出。Spring Imports 快速查看无需保存配置文件。";
+"common.plugins_config_desc" = "扩展包保存在本机的 ~/Library/Application Support/xxMac/Plugins。Spring Imports 的自定义后缀保存在配置目录的 preferences.json 中，支持配置迁移和导出。";

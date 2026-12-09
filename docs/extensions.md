@@ -62,4 +62,4 @@ codesign --force --sign "$SIGNING_IDENTITY" Example.xxmacplugin
 
 ## Finder 快速查看
 
-macOS 使用随应用打包的 `ImportsPreview.appex` 为 `.imports` 文件生成纯文本预览。文件类型在应用的 `Info.plist` 声明，扩展支持的类型在它自己的 `Info.plist` 声明。添加新的 Finder 文件类型时，两处声明须保持一致，并通过 `bundle_app.sh` 重新打包。预览在系统扩展的沙盒内读取文件，最多读取前 1 MiB 的文本。
+macOS 使用随应用打包的 `ImportsPreview.appex` 为 `.imports` 文件生成空格预览。系统通过应用和扩展的 `Info.plist` 匹配文件类型。自定义后缀由 Finder 服务「用 xxMac 预览文本」处理，逐次从 `preferences.json` 读取当前配置。两个入口共用纯文本读取逻辑，预览最多显示文件开头的 1 MiB。

@@ -275,18 +275,21 @@ final class InputSourceAutomationManager: ObservableObject {
     func acceptContext(_ next: InputSourceContext, force: Bool = false) {
         guard settings.enabled, !isPaused, !suspended, !launcherActive else { return }
         guard force || next != context else { return }
-        let previous = context
-        if next.addressBarFocused, previous?.addressBarFocused != true {
+        let wasAddressBarFocused = context?.bundleID == next.bundleID && context?.addressBarFocused == true
+        if next.addressBarFocused, !wasAddressBarFocused {
             sourceBeforeAddress = controller.currentSource()?.id
         }
         context = next
-        contextBeganAt = uptime()
         currentHost = next.url?.host ?? ""
         let decision = InputSourcePolicy.resolve(settings: settings, context: next, memory: memory)
+        // Page URL updates can arrive while the address bar still has focus.
+        if wasAddressBarFocused, decision.reason == "input.status.address" { return }
+
+        contextBeganAt = uptime()
         statusKey = decision.reason
         issueKey = nil
         // A temporary address-bar override must not erase the page's manual choice.
-        let returningFromAddress = previous?.addressBarFocused == true && !next.addressBarFocused && previous?.bundleID == next.bundleID
+        let returningFromAddress = wasAddressBarFocused && !next.addressBarFocused
         let target = returningFromAddress && decision.reason != "input.status.website"
             ? sourceBeforeAddress ?? decision.sourceID : decision.sourceID
         appIndicatorRequest.resolve(target: target)

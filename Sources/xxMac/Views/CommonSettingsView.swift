@@ -422,6 +422,7 @@ struct CommonSettingsView: View {
         let updateAutomaticInstallation: String?
         let inputSourceSettings: Data?
         let inputSourceAppMemory: Data?
+        let importsPreviewSuffixes: [String]?
         let lockAIStatusText: String?
         let lockAICustomTextLocked: Bool?
         let lockAISelectedRemoteMessage: String?
@@ -466,6 +467,7 @@ struct CommonSettingsView: View {
             updateAutomaticInstallation: store.string(forKey: UpdatePreferencesKey.automaticInstallation),
             inputSourceSettings: store.data(forKey: InputSourceAutomationManager.settingsKey),
             inputSourceAppMemory: store.data(forKey: InputSourceAutomationManager.memoryKey),
+            importsPreviewSuffixes: store.stringArray(forKey: ImportsPreviewSuffixes.preferenceKey) ?? [],
             lockAIStatusText: store.string(forKey: "LockAIStatusText"),
             lockAICustomTextLocked: store.boolObject(forKey: "LockAICustomTextLocked"),
             lockAISelectedRemoteMessage: store.string(forKey: "LockAISelectedRemoteMessage")
@@ -606,6 +608,11 @@ struct CommonSettingsView: View {
             _ = InputSourceAutomationManager.shared.importSettings(data)
         }
         InputSourceAutomationManager.shared.reload()
+
+        if let suffixes = config.importsPreviewSuffixes,
+           let normalized = ImportsPreviewSuffixes.parse(suffixes.joined(separator: ", ")) {
+            store.set(normalized, forKey: ImportsPreviewSuffixes.preferenceKey)
+        }
 
         if let lockAIStatusText = config.lockAIStatusText {
             LockAIManager.shared.statusText = lockAIStatusText

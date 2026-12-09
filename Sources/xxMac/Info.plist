@@ -35,6 +35,35 @@
 	<string>xxMac needs accessibility permission to manage windows, support global shortcuts, and detect browser websites and address bar focus for input source rules.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>xxMac needs permission to control Finder to save clipboard images or text in the current folder, and to reopen managed applications.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Preview Text with xxMac</string>
+				<key>zh_CN</key>
+				<string>用 xxMac 预览文本</string>
+				<key>zh_TW</key>
+				<string>用 xxMac 預覽文字</string>
+				<key>zh_HK</key>
+				<string>用 xxMac 預覽文字</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>previewImports</string>
+			<key>NSPortName</key>
+			<string>xxMac</string>
+			<key>NSRequiredContext</key>
+			<dict>
+				<key>NSApplicationIdentifier</key>
+				<string>com.apple.finder</string>
+			</dict>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>SUAllowsAutomaticUpdates</key>

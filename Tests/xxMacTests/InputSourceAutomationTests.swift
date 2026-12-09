@@ -85,6 +85,30 @@ final class InputSourceAutomationTests: XCTestCase {
         XCTAssertEqual(controller.selected.count, 3, "Repeated polls must not override a manual choice")
     }
 
+    func testAddressBarAppliesRuleOncePerFocusEvenWhenPageURLChanges() throws {
+        let (manager, controller, _, _) = try makeManager()
+        manager.settings.enabled = true
+        manager.settings.addressBarSourceID = "en"
+        let browserID = "com.google.Chrome"
+        manager.acceptContext(.init(bundleID: browserID))
+        manager.acceptContext(.init(bundleID: browserID, addressBarFocused: true))
+        XCTAssertEqual(controller.selected, ["en"])
+
+        controller.current = controller.sources[2]
+        manager.sourceChanged()
+        let url = URL(string: "https://example.com")
+        let focusedAddressBar = InputSourceContext(bundleID: browserID, url: url, addressBarFocused: true)
+        manager.acceptContext(focusedAddressBar)
+        XCTAssertEqual(controller.current?.id, "ja")
+        XCTAssertEqual(controller.selected, ["en"])
+        XCTAssertEqual(manager.currentHost, "example.com")
+
+        manager.acceptContext(.init(bundleID: browserID, url: url))
+        XCTAssertEqual(controller.current?.id, "zh")
+        manager.acceptContext(focusedAddressBar)
+        XCTAssertEqual(controller.selected, ["en", "zh", "en"])
+    }
+
     func testUnavailableSourceDoesNotFallThroughToDefaultAndSelectionFailureIsReported() throws {
         let (manager, controller, _, _) = try makeManager()
         manager.settings.enabled = true

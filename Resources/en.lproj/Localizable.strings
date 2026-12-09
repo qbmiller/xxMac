@@ -583,7 +583,7 @@
 "input.policy.keepCurrent" = "Keep current";
 "input.websites_hint" = "Supports Chrome, Edge, and Safari. Website rules override app rules; the first matching rule wins.";
 "input.address_source" = "Address bar input source";
-"input.address_hint" = "Address bar rules take priority. Returning to the page applies its rule or restores the previous source.";
+"input.address_hint" = "The address bar switches once when it gains focus, then keeps any manual choice until focus leaves. Returning to the page applies its rule or restores the previous source.";
 "input.add_website" = "Add Website Rule…";
 "input.move_up" = "Move Up";
 "input.move_down" = "Move Down";
@@ -660,10 +660,16 @@
 "plugins.imports.title" = "Spring Imports Quick Look";
 "plugins.imports.help" = "Select an .imports file in Finder and press Space to preview it. If needed, enable xxMac Spring Imports in System Settings → General → Login Items & Extensions → Quick Look.";
 "plugins.imports.missing" = "Build and install the xxMac app bundle to enable Finder previews.";
+"plugins.imports.suffixes" = "Custom file extensions";
+"plugins.imports.save" = "Save Extensions";
+"plugins.imports.suffixes_help" = "Separate extensions with commas or spaces. After saving, right-click a single file in Finder and choose Services → Preview Text with xxMac.";
+"plugins.imports.invalid_suffix" = "Enter valid file extensions such as .conf or .config.json.";
+"plugins.imports.select_one" = "Select a single file in Finder.";
+"plugins.imports.unmatched" = "First add this file extension in xxMac Settings → Extensions.";
 "plugins.error.invalid_package" = "This is not a valid xxMac extension package.";
 "plugins.error.incompatible_api" = "This extension requires a different xxMac PluginKit version.";
 "plugins.error.untrusted_signature" = "The extension must be signed by the same team or identity as xxMac.";
 "plugins.error.already_installed" = "An extension with this identifier is already installed.";
 "plugins.error.restart_required" = "Restart xxMac before installing this extension again.";
 "plugins.error.missing_factory" = "The extension’s principal class does not implement XXMacPluginFactory.";
-"common.plugins_config_desc" = "Installed extensions live in ~/Library/Application Support/xxMac/Plugins on this Mac. Changing or exporting the configuration folder does not move or copy extensions. Spring Imports Quick Look keeps no files in the configuration folder.";
+"common.plugins_config_desc" = "Installed extensions live in ~/Library/Application Support/xxMac/Plugins on this Mac. Custom Spring Imports file extensions are saved in preferences.json and included in configuration migration and export.";

@@ -6,6 +6,8 @@ struct PluginSettingsView: View {
     @ObservedObject private var manager = PluginManager.shared
     @State private var error: String?
     @State private var pendingRemoval: String?
+    @State private var previewSuffixes = ""
+    @State private var previewSuffixError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -22,6 +24,22 @@ struct PluginSettingsView: View {
                     Text(L10n.t(manager.hasImportsPreview ? "plugins.imports.help" : "plugins.imports.missing"))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        TextField(
+                            L10n.t("plugins.imports.suffixes"),
+                            text: $previewSuffixes,
+                            prompt: Text(".conf, .properties, .config.json")
+                        )
+                        .onSubmit(savePreviewSuffixes)
+                        Button(L10n.t("plugins.imports.save"), action: savePreviewSuffixes)
+                    }
+                    Text(L10n.t("plugins.imports.suffixes_help"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let previewSuffixError {
+                        Text(previewSuffixError).foregroundStyle(.red)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(4)
@@ -54,6 +72,10 @@ struct PluginSettingsView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear {
+            let saved = PreferencesStore.shared.stringArray(forKey: ImportsPreviewSuffixes.preferenceKey) ?? []
+            previewSuffixes = saved.map { "." + $0 }.joined(separator: ", ")
+        }
         .alert(L10n.t("plugins.remove"), isPresented: Binding(
             get: { pendingRemoval != nil },
             set: { if !$0 { pendingRemoval = nil } }
@@ -69,6 +91,22 @@ struct PluginSettingsView: View {
             Button(L10n.t("plugins.cancel"), role: .cancel) {}
         } message: { _ in
             Text(L10n.t("plugins.remove_confirm"))
+        }
+    }
+
+    private func savePreviewSuffixes() {
+        guard let suffixes = ImportsPreviewSuffixes.parse(previewSuffixes) else {
+            previewSuffixError = L10n.t("plugins.imports.invalid_suffix")
+            return
+        }
+        let store = PreferencesStore.shared
+        store.set(suffixes, forKey: ImportsPreviewSuffixes.preferenceKey)
+        do {
+            try store.flush()
+            previewSuffixes = suffixes.map { "." + $0 }.joined(separator: ", ")
+            previewSuffixError = nil
+        } catch {
+            previewSuffixError = error.localizedDescription
         }
     }
 

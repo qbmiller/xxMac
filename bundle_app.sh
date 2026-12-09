@@ -94,7 +94,8 @@ cp "$PREVIEW_SOURCE/Info.plist" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD_VERSION" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
 xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 -parse-as-library -application-extension \
     -module-name ImportsPreview -Xlinker -e -Xlinker _NSExtensionMain \
-    "$PREVIEW_SOURCE/PreviewProvider.swift" -o "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview" || exit 1
+    "$PREVIEW_SOURCE/PreviewProvider.swift" Sources/xxMac/Plugins/ImportsPreviewText.swift \
+    -o "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview" || exit 1
 
 # Embed Sparkle's framework, including its installer/launcher helpers.
 SPARKLE_FRAMEWORK=""
