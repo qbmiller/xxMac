@@ -452,7 +452,7 @@ class DatabaseManager {
         }
     }
 
-    func getListItems(limit: Int = 100, previewLimit: Int = DatabaseManager.defaultTextPreviewLimit) -> [ClipboardListItem] {
+    func getListItems(limit: Int = 100, previewLimit: Int = DatabaseManager.defaultTextPreviewLimit, textOnly: Bool = false) -> [ClipboardListItem] {
         return withDatabase {
             let sql = """
             SELECT id, type,
@@ -463,7 +463,7 @@ class DatabaseManager {
                    substr(image_ocr_text, 1, 500),
                    is_favorite, is_pinned, is_history_visible
             FROM clipboard_items
-            WHERE is_history_visible = 1
+            WHERE is_history_visible = 1 \(textOnly ? "AND type = 'text'" : "")
             ORDER BY timestamp DESC
             LIMIT ?;
             """
@@ -552,7 +552,7 @@ class DatabaseManager {
         }
     }
 
-    func searchListItems(query: String, limit: Int = 50, previewLimit: Int = DatabaseManager.defaultTextPreviewLimit) -> [ClipboardListItem] {
+    func searchListItems(query: String, limit: Int = 50, previewLimit: Int = DatabaseManager.defaultTextPreviewLimit, textOnly: Bool = false) -> [ClipboardListItem] {
         return withDatabase {
             let sql = """
             WITH matching_rows AS (
@@ -577,7 +577,7 @@ class DatabaseManager {
             FROM clipboard_items i
             JOIN clipboard_fts f ON i.id = f.id
             JOIN ranked_matches m ON f.rowid = m.rowid
-            WHERE i.is_history_visible = 1
+            WHERE i.is_history_visible = 1 \(textOnly ? "AND i.type = 'text'" : "")
             ORDER BY i.timestamp DESC
             LIMIT ?;
             """

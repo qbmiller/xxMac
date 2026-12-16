@@ -185,6 +185,7 @@
 "clipboard.item.image_title" = "图片";
 "clipboard.item.image_subtitle_format" = "%@ • %@";
 "clipboard.tab.history" = "历史";
+"clipboard.tab.text_history" = "历史-文本";
 "clipboard.tab.image_history" = "历史-图片";
 "clipboard.tab.favorites" = "收藏";
 "clipboard.tab.snippets" = "Snippets";

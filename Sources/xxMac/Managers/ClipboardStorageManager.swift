@@ -107,6 +107,14 @@ class ClipboardStorageManager {
         return dbManager.getListItems(limit: limit)
     }
 
+    func textHistoryListItems(query: String, limit: Int? = nil) -> [ClipboardListItem] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if term.isEmpty {
+            return dbManager.getListItems(limit: limit ?? 100, textOnly: true)
+        }
+        return dbManager.searchListItems(query: term.lowercased(), limit: limit ?? 50, textOnly: true)
+    }
+
     func getFavoriteListItems(limit: Int = 100) -> [ClipboardListItem] {
         return dbManager.getFavoriteListItems(limit: limit)
     }

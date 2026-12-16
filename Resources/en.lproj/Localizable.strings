@@ -185,6 +185,7 @@
 "clipboard.item.image_title" = "Image";
 "clipboard.item.image_subtitle_format" = "%@ • %@";
 "clipboard.tab.history" = "History";
+"clipboard.tab.text_history" = "Text History";
 "clipboard.tab.image_history" = "Image History";
 "clipboard.tab.favorites" = "Favorites";
 "clipboard.tab.snippets" = "Snippets";

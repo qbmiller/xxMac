@@ -164,8 +164,8 @@ final class LauncherViewModelTests: XCTestCase {
         XCTAssertGreaterThan(frame.height, 400)
     }
 
-    func testClipboardPanelTabOrderPlacesImageHistoryAfterHistory() {
-        XCTAssertEqual(ClipboardPanelTab.allCases, [.history, .imageHistory, .favorites, .snippets])
+    func testClipboardPanelTabOrderPlacesTextHistoryBeforeImageHistory() {
+        XCTAssertEqual(ClipboardPanelTab.allCases, [.history, .textHistory, .imageHistory, .favorites, .snippets])
     }
 
     func testClipboardImageFilterRecognizesOnlyImageAndImg() {
@@ -237,7 +237,11 @@ final class LauncherViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.selectPreviousClipboardTab())
 
         viewModel.mode = .clipboard
+        viewModel.selectClipboardTab(.history)
+        viewModel.query = "10.1."
         XCTAssertTrue(viewModel.selectNextClipboardTab())
+        XCTAssertEqual(ClipboardManager.shared.activeTab, .textHistory)
+        XCTAssertEqual(viewModel.query, "10.1.")
         XCTAssertTrue(viewModel.selectPreviousClipboardTab())
     }
 

@@ -38,6 +38,22 @@ final class ClipboardDatabaseSummaryTests: XCTestCase {
         XCTAssertEqual(fullItem.content, largeText)
     }
 
+    func testTextHistoryExcludesOCRBeforeLimitingResults() throws {
+        let storage = ClipboardStorageManager(storageDirectory: makeTemporaryDirectory())
+        storage.saveItem(type: .text, content: "img 10.1.2.3", size: 12)
+        let text = try XCTUnwrap(storage.getListItems().first)
+        storage.saveImageItem(content: "screen.png", size: 1024, width: 800, height: 600, thumbnailFilename: nil)
+        let image = try XCTUnwrap(storage.getListItems().first { $0.type == .image })
+        storage.updateImageOCR(id: image.id, text: "10.1.2.3", status: .ready)
+        storage.setFavorite(id: image.id, isFavorite: true)
+
+        XCTAssertEqual(storage.searchHistoryAndFavoriteListItems(query: "10.1.").count, 2)
+        for query in ["", "10.1.", "img"] {
+            XCTAssertEqual(storage.textHistoryListItems(query: query).map(\.id), [text.id])
+            XCTAssertEqual(storage.textHistoryListItems(query: query, limit: 1).first?.id, text.id)
+        }
+    }
+
     func testImageOCRMetadataPersistsAndIsSearchable() throws {
         let root = makeTemporaryDirectory()
         let storage = ClipboardStorageManager(storageDirectory: root)
