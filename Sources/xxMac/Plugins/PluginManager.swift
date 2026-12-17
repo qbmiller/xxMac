@@ -14,6 +14,7 @@ final class PluginManager: ObservableObject {
         let url: URL
         var enabled: Bool
         var error: String?
+        var isBundled = false
     }
 
     @Published private(set) var entries: [Entry] = []
@@ -33,13 +34,11 @@ final class PluginManager: ObservableObject {
         guard !started else { return }
         started = true
         let enabled = Set(UserDefaults.standard.stringArray(forKey: enabledKey) ?? [])
-        let urls = (try? FileManager.default.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
-        )) ?? []
-        for url in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-        where url.pathExtension == "xxmacplugin" {
+        let bundledURLs = Bundle.main.builtInPlugInsURL.map(packages(in:)) ?? []
+        for url in bundledURLs + packages(in: folder) {
             let id = url.deletingPathExtension().lastPathComponent
-            var entry = Entry(id: id, name: id, url: url, enabled: false)
+            guard !entries.contains(where: { $0.id == id }) else { continue }
+            var entry = Entry(id: id, name: id, url: url, enabled: false, isBundled: bundledURLs.contains(url))
             do {
                 let (bundle, metadata) = try validatedPackage(at: url)
                 guard metadata.id == id else { throw PluginPackageError.invalidPackage }
@@ -53,6 +52,14 @@ final class PluginManager: ObservableObject {
             }
             entries.append(entry)
         }
+    }
+
+    private func packages(in directory: URL) -> [URL] {
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
+        )) ?? []
+        return urls.filter { $0.pathExtension == "xxmacplugin" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
     func install(from source: URL) throws {
@@ -98,7 +105,7 @@ final class PluginManager: ObservableObject {
     }
 
     func remove(id: String) throws {
-        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = entries.firstIndex(where: { $0.id == id && !$0.isBundled }) else { return }
         try FileManager.default.removeItem(at: entries[index].url)
         if entries[index].enabled { instances[id]?.deactivate() }
         if instances.removeValue(forKey: id) != nil { removedIDs.insert(id) }
@@ -108,7 +115,28 @@ final class PluginManager: ObservableObject {
 
     func settingsView(id: String) -> AnyView? {
         guard entries.contains(where: { $0.id == id && $0.enabled }) else { return nil }
+        if let plugin = instances[id] as? any XXMacMenuBarPlugin {
+            return plugin.menuBarSettings(language: menuBarLanguage)
+        }
         return instances[id]?.settingsView()
+    }
+
+    func statusMenuItems() -> [NSMenuItem] {
+        menuBarPlugins.compactMap { $0.statusMenuItem(language: menuBarLanguage) }
+    }
+
+    func statusPopoverView(id: String) -> AnyView? {
+        guard entries.contains(where: { $0.id == id && $0.enabled }),
+              let plugin = instances[id] as? any XXMacMenuBarPlugin else { return nil }
+        return plugin.statusPopoverView(language: menuBarLanguage)
+    }
+
+    private var menuBarPlugins: [any XXMacMenuBarPlugin] {
+        entries.filter(\.enabled).compactMap { instances[$0.id] as? any XXMacMenuBarPlugin }
+    }
+
+    private var menuBarLanguage: String {
+        LocalizationManager.shared.language.rawValue
     }
 
     func search(_ query: String) -> [SearchItem] {

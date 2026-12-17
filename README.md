@@ -44,6 +44,7 @@ The status menu uses color-coded SF Symbols for Launcher, Clipboard History, Tod
 | Update Checks | Check GitHub Releases manually or automatically on a daily, weekly, or monthly schedule from About. The GitHub Releases URL shown in About is clickable and opens in the default browser. Automatic checks default to weekly and stay silent; when an update is available, the red launcher button opens the Sparkle installer. Enable “Automatically install updates and restart” in About to download signed updates, replace the installed app, and immediately relaunch. The installation switch defaults to off. | Sparkle |
 | LockJob | Cover all displays and prevent system sleep while Claude, Codex, builds, downloads, and SSH sessions continue running. Shows the time and a random Cloudflare message or locked custom text, and supports Touch ID or local password unlock. | Screen cover |
 | Localization | Includes resource structure for Simplified Chinese, Traditional Chinese, and English. | - |
+| Charge Only | Enable the bundled Charge Only extension under Settings > Extensions. With the built-in screen active, turn on Charge Only to temporarily disconnect one external display while keeping USB-C power. The switch starts off. Turn it off to restore the display. Choose the xxMac icon’s right-click menu (default) or left-click calendar panel in the extension’s settings. | — |
 
 </details>
 

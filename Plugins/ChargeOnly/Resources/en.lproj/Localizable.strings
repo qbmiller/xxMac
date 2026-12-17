@@ -1,0 +1,8 @@
+"display.charge_only" = "Charge Only (Disconnect External Display)";
+"display.charge_only_location" = "Charge Only switch location";
+"display.charge_only_right_click" = "Menu bar right-click menu";
+"display.charge_only_left_click" = "Menu bar left-click panel";
+"display.charge_only_help" = "Disconnect the external display while keeping USB-C power. Turn this off to restore the display.";
+"display.charge_only_requires_displays" = "To enable Charge Only, keep your Mac’s built-in screen on and connect one external display.";
+"display.charge_only_unsupported" = "This macOS version does not support switching the external display.";
+"display.charge_only_failed" = "The external display could not be switched. Check the connection and try again.";

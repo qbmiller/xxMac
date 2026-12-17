@@ -221,6 +221,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDele
     private var lockAIMenuItem: NSMenuItem?
     private var inputSourceMenuItem: NSMenuItem?
     private var inputSourceMenuController: InputSourceMenuController?
+    private var pluginStatusMenuItems: [NSMenuItem] = []
     private var settingsMenuItem: NSMenuItem?
     private var quitMenuItem: NSMenuItem?
     private var localizationCancellable: AnyCancellable?
@@ -661,9 +662,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDele
         Self.menuBarLogger.notice("status item hidden without recreation")
     }
 
+    @MainActor
     func menuWillOpen(_ menu: NSMenu) {
         ClipboardManager.shared.captureCurrentFrontmostApp()
         InputSourceAutomationManager.shared.captureForMenu()
+    }
+
+    @MainActor
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let settingsMenuItem, settingsMenuItem.menu === menu else { return }
+        for item in pluginStatusMenuItems where item.menu === menu {
+            menu.removeItem(item)
+        }
+        pluginStatusMenuItems = PluginManager.shared.statusMenuItems()
+        if let index = menu.items.firstIndex(of: settingsMenuItem) {
+            for (offset, item) in pluginStatusMenuItems.enumerated() {
+                menu.insertItem(item, at: index + offset)
+            }
+        }
     }
     
     func createLauncherPanel() {

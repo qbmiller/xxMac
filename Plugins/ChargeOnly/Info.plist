@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.xiaomi318.xxMac.ChargeOnly</string>
+    <key>CFBundleName</key>
+    <string>Charge Only</string>
+    <key>CFBundleExecutable</key>
+    <string>ChargeOnly</string>
+    <key>CFBundlePackageType</key>
+    <string>BNDL</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>NSPrincipalClass</key>
+    <string>ChargeOnly.Factory</string>
+    <key>XXMacPluginAPIVersion</key>
+    <integer>1</integer>
+</dict>
+</plist>

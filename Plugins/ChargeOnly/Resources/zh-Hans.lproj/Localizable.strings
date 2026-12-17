@@ -1,0 +1,8 @@
+"display.charge_only" = "仅充电（断开外接显示）";
+"display.charge_only_location" = "「仅充电」开关位置";
+"display.charge_only_right_click" = "菜单栏右键菜单";
+"display.charge_only_left_click" = "菜单栏左键面板";
+"display.charge_only_help" = "断开外接显示，保留 USB-C 供电。关闭开关后恢复显示。";
+"display.charge_only_requires_displays" = "启用时需要打开 Mac 内屏，并连接一个外接显示器。";
+"display.charge_only_unsupported" = "当前 macOS 版本不支持此显示切换。";
+"display.charge_only_failed" = "切换外接显示失败。请检查连接后重试。";

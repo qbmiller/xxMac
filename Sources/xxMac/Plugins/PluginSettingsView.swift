@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 struct PluginSettingsView: View {
     @ObservedObject private var manager = PluginManager.shared
+    @ObservedObject private var localization = LocalizationManager.shared
     @State private var error: String?
     @State private var pendingRemoval: String?
     @State private var previewSuffixes = ""
@@ -54,7 +55,9 @@ struct PluginSettingsView: View {
                                 set: { manager.setEnabled($0, id: entry.id) }
                             ))
                             Spacer()
-                            Button(L10n.t("plugins.remove")) { pendingRemoval = entry.id }
+                            if !entry.isBundled {
+                                Button(L10n.t("plugins.remove")) { pendingRemoval = entry.id }
+                            }
                         }
                         if let error = entry.error {
                             Text(error).foregroundStyle(.red)

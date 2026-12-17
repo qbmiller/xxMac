@@ -1,0 +1,8 @@
+"display.charge_only" = "僅充電（中斷外接顯示）";
+"display.charge_only_location" = "「僅充電」開關位置";
+"display.charge_only_right_click" = "選單列右鍵選單";
+"display.charge_only_left_click" = "選單列左鍵面板";
+"display.charge_only_help" = "中斷外接顯示，保留 USB-C 供電。關閉開關後恢復顯示。";
+"display.charge_only_requires_displays" = "啟用時需要開啟 Mac 內建螢幕，並連接一部外接顯示器。";
+"display.charge_only_unsupported" = "目前的 macOS 版本不支援此顯示切換。";
+"display.charge_only_failed" = "切換外接顯示失敗。請檢查連線後重試。";

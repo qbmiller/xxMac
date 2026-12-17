@@ -102,6 +102,7 @@ struct CalendarFeatureView: View {
     @State private var selectedDate = Date()
     @ObservedObject private var localization = LocalizationManager.shared
     @ObservedObject private var preferences = CalendarPreferencesStore.shared
+    @ObservedObject private var plugins = PluginManager.shared
 
     init(
         showsSettings: Bool = false,
@@ -183,6 +184,14 @@ struct CalendarFeatureView: View {
                         else { TodoWindowController.shared.show() }
                     }
                 )
+            }
+            if onPinChanged != nil {
+                ForEach(plugins.entries) { entry in
+                    if let view = plugins.statusPopoverView(id: entry.id) {
+                        Divider()
+                        view
+                    }
+                }
             }
         }
         .background {

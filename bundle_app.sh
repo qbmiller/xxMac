@@ -17,6 +17,8 @@ PREVIEW_SOURCE="Plugins/ImportsPreview"
 EMBEDDED_PREVIEW="$APP_BUNDLE/Contents/PlugIns/ImportsPreview.appex"
 PLUGIN_KIT_NAME="libxxMacPluginKit.dylib"
 EMBEDDED_PLUGIN_KIT="$APP_BUNDLE/Contents/Frameworks/$PLUGIN_KIT_NAME"
+CHARGE_ONLY_SOURCE="Plugins/ChargeOnly"
+EMBEDDED_CHARGE_ONLY="$APP_BUNDLE/Contents/PlugIns/com.xiaomi318.xxMac.ChargeOnly.xxmacplugin"
 
 # Signing Identity (Default: "qbmiller" for stable local signing)
 # To use your Apple ID, create a certificate in Xcode (Settings > Accounts > Manage Certificates)
@@ -97,6 +99,15 @@ xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.
     "$PREVIEW_SOURCE/PreviewProvider.swift" Sources/xxMac/Plugins/ImportsPreviewText.swift \
     -o "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview" || exit 1
 
+mkdir -p "$EMBEDDED_CHARGE_ONLY/Contents/MacOS" || exit 1
+cp "$CHARGE_ONLY_SOURCE/Info.plist" "$EMBEDDED_CHARGE_ONLY/Contents/" || exit 1
+cp -R "$CHARGE_ONLY_SOURCE/Resources" "$EMBEDDED_CHARGE_ONLY/Contents/" || exit 1
+xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 \
+    -emit-library -module-name ChargeOnly \
+    -I "$BUILD_DIR/Modules" -L "$BUILD_DIR" -lxxMacPluginKit \
+    "$CHARGE_ONLY_SOURCE/ChargeOnlyPlugin.swift" "$CHARGE_ONLY_SOURCE/ChargeOnlyDisplayManager.swift" \
+    -o "$EMBEDDED_CHARGE_ONLY/Contents/MacOS/ChargeOnly" || exit 1
+
 # Embed Sparkle's framework, including its installer/launcher helpers.
 SPARKLE_FRAMEWORK=""
 for candidate in .build/artifacts/*/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework; do
@@ -139,6 +150,7 @@ sign_bundles() {
     codesign --force --verbose --sign "$identity" \
         --entitlements "$WIDGET_ENTITLEMENTS" "$EMBEDDED_WIDGET" || return 1
     codesign --force --verbose --sign "$identity" "$EMBEDDED_PLUGIN_KIT" || return 1
+    codesign --force --verbose --sign "$identity" "$EMBEDDED_CHARGE_ONLY" || return 1
     codesign --force --verbose --sign "$identity" \
         --entitlements "$PREVIEW_SOURCE/ImportsPreview.entitlements" "$EMBEDDED_PREVIEW" || return 1
     codesign --force --verbose --sign "$identity" \
@@ -166,6 +178,7 @@ sign_bundles "$SIGNING_IDENTITY" || {
 codesign --verify --strict --verbose=2 "$EMBEDDED_WIDGET" || exit 1
 codesign --verify --strict --verbose=2 "$EMBEDDED_PREVIEW" || exit 1
 codesign --verify --strict --verbose=2 "$EMBEDDED_PLUGIN_KIT" || exit 1
+codesign --verify --strict --verbose=2 "$EMBEDDED_CHARGE_ONLY" || exit 1
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" || exit 1
 
 SIGNED_APP_ENTITLEMENTS="$(mktemp -t xxmac-app-entitlements).plist"

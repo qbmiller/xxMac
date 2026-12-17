@@ -60,6 +60,10 @@ codesign --force --sign "$SIGNING_IDENTITY" Example.xxmacplugin
 
 在「设置 → 扩展」中选择这个包并启用。若要替换已加载的扩展，请先移除旧包并重启 xxMac，再安装新包。
 
+随 xxMac 分发的 `.xxmacplugin` 放在应用包的 `Contents/PlugIns` 内，在同一个扩展页面启用或停用。需要菜单栏入口的扩展可以实现 `XXMacMenuBarPlugin`，通过 `statusMenuItem(language:)` 提供右键菜单项，或通过 `statusPopoverView(language:)` 提供左键面板内容。返回 `nil` 时隐藏对应入口。宿主会传入当前界面语言。这些入口只在扩展启用后显示。
+
+「仅充电」扩展使用此接口，入口位置与扩展启用状态记在 macOS 的 xxMac 偏好设置中。显示器切换仅在当前运行的 xxMac 进程内有效。
+
 ## Finder 快速查看
 
 macOS 使用随应用打包的 `ImportsPreview.appex` 为 `.imports` 文件生成空格预览。系统通过应用和扩展的 `Info.plist` 匹配文件类型。自定义后缀由 Finder 服务「用 xxMac 预览文本」处理，逐次从 `preferences.json` 读取当前配置。两个入口共用纯文本读取逻辑，预览最多显示文件开头的 1 MiB。
