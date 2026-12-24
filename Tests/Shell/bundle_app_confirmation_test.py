@@ -13,6 +13,17 @@ COMMAND = CONFIRMATION + '\nprintf "\\nRESULT=<%s>\\n" "$INSTALL_RESPONSE"\n'
 
 
 class BundleConfirmationTests(unittest.TestCase):
+    def test_build_architectures(self):
+        selection = SCRIPT[SCRIPT.index('ARCHS=('):SCRIPT.index('# 1. Build')]
+        self.assertIn('read -r -t 30 INCLUDE_INTEL', selection)
+        for answer, override, expected in [('y', '', 'arm64 x86_64'), ('n', '', 'arm64'),
+                                           ('', '', 'arm64'), ('', '1', 'arm64 x86_64')]:
+            command = 'uname() { echo arm64; }\n' + selection + 'echo "RESULT=${ARCHS[*]}"'
+            result = subprocess.run(['bash', '-c', command], input=answer + '\n',
+                                    env=dict(os.environ, INCLUDE_INTEL=override),
+                                    text=True, capture_output=True, check=True, timeout=3)
+            self.assertIn('RESULT=' + expected + '\n', result.stdout)
+
     def run_prompt(self, text, *, automatic="0"):
         env = dict(os.environ, INSTALL_TO_APPLICATIONS=automatic,
                    APPLICATIONS_APP_PATH="/tmp/xxmac-confirmation-test.app")

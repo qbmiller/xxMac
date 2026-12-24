@@ -1,7 +1,6 @@
 #!/bin/bash
 
 APP_NAME="xxMac"
-BUILD_DIR=".build/arm64-apple-macosx/debug"
 APP_BUNDLE="$APP_NAME.app"
 APPLICATIONS_APP_PATH="${APPLICATIONS_APP_PATH:-/Applications/$APP_BUNDLE}"
 APP_ENTITLEMENTS="xxMac.entitlements"
@@ -48,9 +47,54 @@ if ! /usr/libexec/PlistBuddy -c "Print :com.apple.security.app-sandbox" "$WIDGET
     exit 1
 fi
 
+# Default to a native build. Release packaging always requests both slices.
+ARCHS=("$(uname -m)")
+if [[ -z "${INCLUDE_INTEL:-}" ]]; then
+    printf '是否同时打包 Intel 和 Apple 芯片通用版？[y/N，30 秒默认 N] '
+    if ! read -r -t 30 INCLUDE_INTEL; then
+        INCLUDE_INTEL=n
+        printf '\n'
+    fi
+fi
+case "$INCLUDE_INTEL" in
+    y|Y|yes|Yes|YES|1|true|TRUE) ARCHS=(arm64 x86_64) ;;
+esac
+
 # 1. Build the host and widget extension
-echo "Building..."
-swift build || { echo "Build failed"; exit 1; }
+# Build each slice separately so ChargeOnly imports the matching PluginKit module.
+for arch in "${ARCHS[@]}"; do
+    echo "Building $arch..."
+    swift build --arch "$arch" || exit 1
+    BUILD_DIR=".build/$arch-apple-macosx/debug"
+    xcrun swiftc -module-cache-path .build/ModuleCache -target ${arch}-apple-macosx13.0 -parse-as-library -application-extension \
+        -module-name ImportsPreview -Xlinker -e -Xlinker _NSExtensionMain \
+        "$PREVIEW_SOURCE/PreviewProvider.swift" Sources/xxMac/Plugins/ImportsPreviewText.swift \
+        -o "$BUILD_DIR/ImportsPreview" || exit 1
+
+    xcrun swiftc -module-cache-path .build/ModuleCache -target ${arch}-apple-macosx13.0 -parse-as-library -application-extension \
+        -module-name FinderUnlock -Xlinker -e -Xlinker _NSExtensionMain \
+        "$FINDER_UNLOCK_SOURCE/FinderUnlock.swift" Sources/xxMac/Plugins/FinderUnlockRequest.swift \
+        -o "$BUILD_DIR/FinderUnlock" || exit 1
+
+    xcrun swiftc -module-cache-path .build/ModuleCache -target ${arch}-apple-macosx13.0 \
+        -emit-library -module-name ChargeOnly \
+        -I "$BUILD_DIR/Modules" -L "$BUILD_DIR" -lxxMacPluginKit \
+        "$CHARGE_ONLY_SOURCE/ChargeOnlyPlugin.swift" "$CHARGE_ONLY_SOURCE/ChargeOnlyDisplayManager.swift" \
+        -o "$BUILD_DIR/ChargeOnly" || exit 1
+done
+
+merge_binary() {
+    local arch
+    local inputs=()
+    for arch in "${ARCHS[@]}"; do
+        inputs+=(".build/$arch-apple-macosx/debug/$1")
+    done
+    if [[ ${#inputs[@]} == 1 ]]; then
+        cp "${inputs[0]}" "$2" || exit 1
+    else
+        lipo -create "${inputs[@]}" -output "$2" || exit 1
+    fi
+}
 
 APP_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Sources/xxMac/Info.plist)"
 APP_BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Sources/xxMac/Info.plist)"
@@ -62,6 +106,7 @@ xcodebuild \
     -configuration Release \
     -destination "generic/platform=macOS" \
     -derivedDataPath "$WIDGET_DERIVED_DATA" \
+    ARCHS="${ARCHS[*]}" ONLY_ACTIVE_ARCH=NO \
     CODE_SIGNING_ALLOWED=NO \
     MARKETING_VERSION="$APP_VERSION" \
     CURRENT_PROJECT_VERSION="$APP_BUILD_VERSION" \
@@ -79,8 +124,8 @@ mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
 mkdir -p "$APP_BUNDLE/Contents/PlugIns"
 
-# 3. Copy Binary
-cp "$BUILD_DIR/$APP_NAME" "$APP_BUNDLE/Contents/MacOS/"
+# 3. Assemble the executable
+merge_binary "$APP_NAME" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
 # 4. Copy Info.plist
 cp "Sources/xxMac/Info.plist" "$APP_BUNDLE/Contents/"
@@ -96,29 +141,19 @@ mkdir -p "$EMBEDDED_PREVIEW/Contents/MacOS" || exit 1
 cp "$PREVIEW_SOURCE/Info.plist" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD_VERSION" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
-xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 -parse-as-library -application-extension \
-    -module-name ImportsPreview -Xlinker -e -Xlinker _NSExtensionMain \
-    "$PREVIEW_SOURCE/PreviewProvider.swift" Sources/xxMac/Plugins/ImportsPreviewText.swift \
-    -o "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview" || exit 1
+merge_binary ImportsPreview "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview"
 
 mkdir -p "$EMBEDDED_FINDER_UNLOCK/Contents/MacOS" || exit 1
 cp "$FINDER_UNLOCK_SOURCE/Info.plist" "$EMBEDDED_FINDER_UNLOCK/Contents/" || exit 1
 cp -R "$FINDER_UNLOCK_SOURCE/Resources" "$EMBEDDED_FINDER_UNLOCK/Contents/" || exit 1
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$EMBEDDED_FINDER_UNLOCK/Contents/Info.plist" || exit 1
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD_VERSION" "$EMBEDDED_FINDER_UNLOCK/Contents/Info.plist" || exit 1
-xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 -parse-as-library -application-extension \
-    -module-name FinderUnlock -Xlinker -e -Xlinker _NSExtensionMain \
-    "$FINDER_UNLOCK_SOURCE/FinderUnlock.swift" Sources/xxMac/Plugins/FinderUnlockRequest.swift \
-    -o "$EMBEDDED_FINDER_UNLOCK/Contents/MacOS/FinderUnlock" || exit 1
+merge_binary FinderUnlock "$EMBEDDED_FINDER_UNLOCK/Contents/MacOS/FinderUnlock"
 
 mkdir -p "$EMBEDDED_CHARGE_ONLY/Contents/MacOS" || exit 1
 cp "$CHARGE_ONLY_SOURCE/Info.plist" "$EMBEDDED_CHARGE_ONLY/Contents/" || exit 1
 cp -R "$CHARGE_ONLY_SOURCE/Resources" "$EMBEDDED_CHARGE_ONLY/Contents/" || exit 1
-xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 \
-    -emit-library -module-name ChargeOnly \
-    -I "$BUILD_DIR/Modules" -L "$BUILD_DIR" -lxxMacPluginKit \
-    "$CHARGE_ONLY_SOURCE/ChargeOnlyPlugin.swift" "$CHARGE_ONLY_SOURCE/ChargeOnlyDisplayManager.swift" \
-    -o "$EMBEDDED_CHARGE_ONLY/Contents/MacOS/ChargeOnly" || exit 1
+merge_binary ChargeOnly "$EMBEDDED_CHARGE_ONLY/Contents/MacOS/ChargeOnly"
 
 # Embed Sparkle's framework, including its installer/launcher helpers.
 SPARKLE_FRAMEWORK=""
@@ -133,7 +168,7 @@ if [ ! -d "$SPARKLE_FRAMEWORK" ]; then
     exit 1
 fi
 mkdir -p "$APP_BUNDLE/Contents/Frameworks"
-cp "$BUILD_DIR/$PLUGIN_KIT_NAME" "$EMBEDDED_PLUGIN_KIT" || exit 1
+merge_binary "$PLUGIN_KIT_NAME" "$EMBEDDED_PLUGIN_KIT"
 ditto "$SPARKLE_FRAMEWORK" "$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP_BUNDLE/Contents/MacOS/$APP_NAME" || exit 1
 
@@ -149,6 +184,16 @@ fi
 # 7. Make binaries executable
 chmod +x "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 chmod +x "$EMBEDDED_WIDGET/Contents/MacOS/TodoWidgetExtension"
+
+# Check requested architectures, including nested Sparkle helpers, before signing.
+while IFS= read -r -d '' binary; do
+    if [[ "$(file -b "$binary")" == Mach-O* ]]; then
+        lipo "$binary" -verify_arch "${ARCHS[@]}" || {
+            echo "Missing required architecture in $binary"
+            exit 1
+        }
+    fi
+done < <(find "$APP_BUNDLE" -type f -print0)
 
 sign_bundles() {
     local identity="$1"

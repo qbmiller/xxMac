@@ -1,4 +1,4 @@
-.PHONY: build deploy prepare-update syncjson sync-lockjob
+.PHONY: build publish deploy prepare-update syncjson sync-lockjob
 
 SYNCJSON_VENV := .build/syncjson-venv
 
@@ -10,7 +10,7 @@ $(SYNCJSON_VENV)/.ready: scripts/requirements-syncjson.txt
 build:
 	bash bundle_app.sh
 
-deploy:
+publish deploy:
 	bash publish_dmg.sh
 
 syncjson: $(SYNCJSON_VENV)/.ready

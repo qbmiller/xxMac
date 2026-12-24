@@ -136,18 +136,21 @@ make build
 # Equivalent: bash bundle_app.sh
 ```
 
+`make build` asks whether to include Intel support. Press Return, enter `n`, or wait 30 seconds to build for the current Mac only. Enter `y` for a Universal 2 app (Apple silicon and Intel). Set `INCLUDE_INTEL=1` or `0` to skip this question. Packaging requires full Xcode for the Todo widget. The script checks the bundled Mach-O binaries before signing.
+
 After bundling, the script asks whether to replace `/Applications/xxMac.app` and requires an explicit `y/yes` or `n/no`. Returns queued during the build, blank lines, and invalid answers do not skip confirmation. End-of-input (EOF) safely skips installation. Enter `y` or `yes` to close the running xxMac, replace the installed app, re-register the Todo widget extension, restart the widget service and Notification Center to refresh available sizes, and reopen xxMac automatically. Use `INSTALL_TO_APPLICATIONS=1 bash bundle_app.sh` to explicitly skip the prompt and replace it automatically.
 
-Build a `.dmg` release:
+Build both release disk images:
 
 ```bash
-make deploy
+make publish
+# Alias: make deploy
 # Equivalent: bash publish_dmg.sh
 ```
 
-The release script first prints the current version recorded in `Sources/xxMac/Info.plist`, then prompts for the release version. The version is written back to `CFBundleShortVersionString` and `CFBundleVersion`, the latest update date is written to `XXLastUpdated`, and the generated DMG is named `xxMac-version.dmg` by default.
+The release script first prints the current version recorded in `Sources/xxMac/Info.plist`, then prompts for the release version. The version is written back to `CFBundleShortVersionString` and `CFBundleVersion`, the latest update date is written to `XXLastUpdated`, and the release build automatically includes both architectures. It creates `xxMac-VERSION.dmg` (Universal 2) and `xxMac-VERSION-intel.dmg` (Intel only).
 
-After entering the version, choose whether to publish a GitHub Release. When enabled, the script checks `gh auth status`, prompts for a release title, and opens a temporary Markdown file in `${VISUAL:-${EDITOR:-vi}}`. After the editor exits, the script previews the release notes; enter `e` to edit again, `y` to accept them, or `n` to cancel GitHub publishing while continuing the local DMG build. Set `EDITOR='code --wait'` to use VS Code. The script builds and verifies the DMG, generates the signed update ZIP and `appcast.xml`, then shows all three assets in the final summary before uploading them together with `gh release create`. Update generation failure stops publishing. Run `gh auth login -h github.com` first when authentication has expired. The script does not run `git commit` or `git push`; if the numeric release tag does not already exist, GitHub creates it from the latest default branch.
+After entering the version, choose whether to publish a GitHub Release. When enabled, the script checks `gh auth status`, prompts for a release title, and opens a temporary Markdown file in `${VISUAL:-${EDITOR:-vi}}`. After the editor exits, the script previews the release notes; enter `e` to edit again, `y` to accept them, or `n` to cancel GitHub publishing while continuing the local DMG build. Set `EDITOR='code --wait'` to use VS Code. The script builds and verifies both DMGs, generates the signed update ZIP and `appcast.xml`, then shows all four assets in the final summary before uploading them together with `gh release create`. Update generation failure stops publishing. Run `gh auth login -h github.com` first when authentication has expired. The script does not run `git commit` or `git push`; if the numeric release tag does not already exist, GitHub creates it from the latest default branch.
 
 `bundle_app.sh` and `publish_dmg.sh` use the fixed signing identity `qbmiller` by default and do not fall back to ad-hoc signing. This helps macOS associate Accessibility permission with a stable app identity and reduces the need to remove and re-add authorization after rebuilding. Set the `SIGNING_IDENTITY` environment variable to temporarily use another certificate.
 
@@ -168,7 +171,7 @@ SIGNING_IDENTITY="Apple Development: Your Name (TEAMID)" bash bundle_app.sh
 
 Sparkle 2.10.1 is pinned to its official SwiftPM binary archive and SHA-256 checksum in `Package.swift`. `bundle_app.sh` embeds and signs the framework, XPC services, and installer helpers. The embedded public Ed25519 key verifies update archives independently of local code signing. The matching private key is stored in the macOS login Keychain under Sparkle account `xxMac`; never commit or ship it.
 
-Run `make deploy` as before: enter the new version, edit the release notes, and confirm publishing. The command automatically creates the DMG plus `.build/update-release/xxMac-VERSION.zip` and `appcast.xml` (signed with the `xxMac` Keychain account), and uploads all three to the same GitHub Release. No separate update-generation command or manual attachment upload is needed. If you decline publishing, all assets remain local. The app bundle version/build must match the requested release, including when `SKIP_BUILD=1` is used.
+Run `make publish` or `make deploy` and enter the new version, edit the release notes, and confirm publishing. The command automatically creates both DMGs plus a shared Universal 2 update archive `.build/update-release/xxMac-VERSION.zip` and `appcast.xml` (signed with the `xxMac` Keychain account), and uploads all four assets to the same GitHub Release. No separate update-generation command or manual attachment upload is needed. If you decline publishing, all assets remain local. With `SKIP_BUILD=1`, supply a Universal 2 app matching the release version and build number.
 
 `make prepare-update` remains available for generating only the signed ZIP and feed locally, without publishing. The feed defaults to `https://github.com/qbmiller/xxMac/releases/latest/download/appcast.xml`; archive URLs use the specific version tag. Set `RELEASE_TAG` if the tag differs from the app version. Keep uploading the same feed asset name on every new release.
 
