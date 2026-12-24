@@ -42,6 +42,12 @@ final class ImportsPreviewService: NSObject {
         userData: String?,
         error: AutoreleasingUnsafeMutablePointer<NSString?>
     ) {
+        guard PluginManager.shared.installedEntries.contains(where: {
+            $0.systemExtension == .importsPreview && $0.enabled
+        }) else {
+            error.pointee = L10n.t("plugins.preview_disabled") as NSString
+            return
+        }
         let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         let fileURLs = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
         let paths = pasteboard.propertyList(forType: NSPasteboard.PasteboardType("NSFilenamesPboardType")) as? [String]

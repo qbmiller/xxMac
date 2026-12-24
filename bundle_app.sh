@@ -15,6 +15,8 @@ WIDGET_ENTITLEMENTS="TodoWidget/TodoWidgetExtension/TodoWidgetExtension.entitlem
 EMBEDDED_WIDGET="$APP_BUNDLE/Contents/PlugIns/TodoWidgetExtension.appex"
 PREVIEW_SOURCE="Plugins/ImportsPreview"
 EMBEDDED_PREVIEW="$APP_BUNDLE/Contents/PlugIns/ImportsPreview.appex"
+FINDER_UNLOCK_SOURCE="Plugins/FinderUnlock"
+EMBEDDED_FINDER_UNLOCK="$APP_BUNDLE/Contents/PlugIns/FinderUnlock.appex"
 PLUGIN_KIT_NAME="libxxMacPluginKit.dylib"
 EMBEDDED_PLUGIN_KIT="$APP_BUNDLE/Contents/Frameworks/$PLUGIN_KIT_NAME"
 CHARGE_ONLY_SOURCE="Plugins/ChargeOnly"
@@ -88,7 +90,7 @@ if [ -d "Resources" ]; then
     cp -R Resources/. "$APP_BUNDLE/Contents/Resources/"
 fi
 
-# 6. Embed the widget and Quick Look extensions
+# 6. Embed the system extensions
 cp -R "$WIDGET_PRODUCT" "$EMBEDDED_WIDGET" || exit 1
 mkdir -p "$EMBEDDED_PREVIEW/Contents/MacOS" || exit 1
 cp "$PREVIEW_SOURCE/Info.plist" "$EMBEDDED_PREVIEW/Contents/Info.plist" || exit 1
@@ -98,6 +100,16 @@ xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.
     -module-name ImportsPreview -Xlinker -e -Xlinker _NSExtensionMain \
     "$PREVIEW_SOURCE/PreviewProvider.swift" Sources/xxMac/Plugins/ImportsPreviewText.swift \
     -o "$EMBEDDED_PREVIEW/Contents/MacOS/ImportsPreview" || exit 1
+
+mkdir -p "$EMBEDDED_FINDER_UNLOCK/Contents/MacOS" || exit 1
+cp "$FINDER_UNLOCK_SOURCE/Info.plist" "$EMBEDDED_FINDER_UNLOCK/Contents/" || exit 1
+cp -R "$FINDER_UNLOCK_SOURCE/Resources" "$EMBEDDED_FINDER_UNLOCK/Contents/" || exit 1
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$EMBEDDED_FINDER_UNLOCK/Contents/Info.plist" || exit 1
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_BUILD_VERSION" "$EMBEDDED_FINDER_UNLOCK/Contents/Info.plist" || exit 1
+xcrun swiftc -module-cache-path .build/ModuleCache -target arm64-apple-macosx13.0 -parse-as-library -application-extension \
+    -module-name FinderUnlock -Xlinker -e -Xlinker _NSExtensionMain \
+    "$FINDER_UNLOCK_SOURCE/FinderUnlock.swift" Sources/xxMac/Plugins/FinderUnlockRequest.swift \
+    -o "$EMBEDDED_FINDER_UNLOCK/Contents/MacOS/FinderUnlock" || exit 1
 
 mkdir -p "$EMBEDDED_CHARGE_ONLY/Contents/MacOS" || exit 1
 cp "$CHARGE_ONLY_SOURCE/Info.plist" "$EMBEDDED_CHARGE_ONLY/Contents/" || exit 1
@@ -154,6 +166,8 @@ sign_bundles() {
     codesign --force --verbose --sign "$identity" \
         --entitlements "$PREVIEW_SOURCE/ImportsPreview.entitlements" "$EMBEDDED_PREVIEW" || return 1
     codesign --force --verbose --sign "$identity" \
+        --entitlements "$FINDER_UNLOCK_SOURCE/FinderUnlock.entitlements" "$EMBEDDED_FINDER_UNLOCK" || return 1
+    codesign --force --verbose --sign "$identity" \
         --entitlements "$APP_ENTITLEMENTS" "$APP_BUNDLE" || return 1
 }
 
@@ -177,6 +191,7 @@ sign_bundles "$SIGNING_IDENTITY" || {
 # 9. Verify nested signatures and signed entitlements
 codesign --verify --strict --verbose=2 "$EMBEDDED_WIDGET" || exit 1
 codesign --verify --strict --verbose=2 "$EMBEDDED_PREVIEW" || exit 1
+codesign --verify --strict --verbose=2 "$EMBEDDED_FINDER_UNLOCK" || exit 1
 codesign --verify --strict --verbose=2 "$EMBEDDED_PLUGIN_KIT" || exit 1
 codesign --verify --strict --verbose=2 "$EMBEDDED_CHARGE_ONLY" || exit 1
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" || exit 1
@@ -283,6 +298,8 @@ case "$INSTALL_RESPONSE" in
         killall chronod 2>/dev/null || true
         killall NotificationCenter 2>/dev/null || true
 
+        # Opening the host registers Finder Sync. A concurrent pluginkit -a
+        # can make Finder load two menu providers for the same extension.
         if ! open "$APPLICATIONS_APP_PATH"; then
             echo "应用已替换，但重新打开失败：$APPLICATIONS_APP_PATH"
             exit 1

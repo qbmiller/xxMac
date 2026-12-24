@@ -5,8 +5,8 @@ import xxMacPluginKit
 @MainActor
 final class PluginManager: ObservableObject {
     static let shared = PluginManager()
-    static let entriesDidChange = Notification.Name("NativePluginEntriesDidChange")
-    static let importsPreviewID = "com.xiaomi318.xxMac.ImportsPreview"
+    nonisolated static let entriesDidChange = Notification.Name("NativePluginEntriesDidChange")
+    nonisolated static let chargeOnlyID = "com.xiaomi318.xxMac.ChargeOnly"
 
     struct Entry: Identifiable {
         let id: String
@@ -15,6 +15,10 @@ final class PluginManager: ObservableObject {
         var enabled: Bool
         var error: String?
         var isBundled = false
+        var installed = true
+
+        var systemExtension: SystemExtension? { SystemExtension(rawValue: id) }
+        var title: String { systemExtension?.title ?? name }
     }
 
     @Published private(set) var entries: [Entry] = []
@@ -25,25 +29,43 @@ final class PluginManager: ObservableObject {
     private var removedIDs: Set<String> = []
     private var started = false
 
-    var hasImportsPreview: Bool {
-        guard let plugins = Bundle.main.builtInPlugInsURL else { return false }
-        return FileManager.default.fileExists(atPath: plugins.appendingPathComponent("ImportsPreview.appex").path)
+    private let registry = SystemExtensionRegistry()
+    private let uninstalledKey = "UninstalledBundledPluginIDs"
+    @Published private(set) var busyIDs = Set<String>()
+
+    private var uninstalled: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: uninstalledKey) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: uninstalledKey) }
     }
+
+    var installedEntries: [Entry] { entries.filter(\.installed) }
 
     func start() {
         guard !started else { return }
         started = true
         let enabled = Set(UserDefaults.standard.stringArray(forKey: enabledKey) ?? [])
+        if let plugins = Bundle.main.builtInPlugInsURL {
+            for plugin in SystemExtension.allCases {
+                let url = plugins.appendingPathComponent(plugin.packageName)
+                guard FileManager.default.fileExists(atPath: url.path) else { continue }
+                entries.append(Entry(
+                    id: plugin.rawValue, name: plugin.title, url: url,
+                    enabled: plugin == .importsPreview && !uninstalled.contains(plugin.rawValue),
+                    isBundled: true, installed: !uninstalled.contains(plugin.rawValue)
+                ))
+            }
+        }
         let bundledURLs = Bundle.main.builtInPlugInsURL.map(packages(in:)) ?? []
         for url in bundledURLs + packages(in: folder) {
             let id = url.deletingPathExtension().lastPathComponent
-            guard !entries.contains(where: { $0.id == id }) else { continue }
+            guard SystemExtension(rawValue: id) == nil, !entries.contains(where: { $0.id == id }) else { continue }
             var entry = Entry(id: id, name: id, url: url, enabled: false, isBundled: bundledURLs.contains(url))
+            entry.installed = !entry.isBundled || !uninstalled.contains(id)
             do {
                 let (bundle, metadata) = try validatedPackage(at: url)
                 guard metadata.id == id else { throw PluginPackageError.invalidPackage }
                 entry.name = metadata.name
-                if enabled.contains(id) {
+                if entry.installed && enabled.contains(id) {
                     try activate(bundle: bundle, metadata: metadata)
                     entry.enabled = true
                 }
@@ -52,6 +74,7 @@ final class PluginManager: ObservableObject {
             }
             entries.append(entry)
         }
+        Task { await refreshSystemExtensions() }
     }
 
     private func packages(in directory: URL) -> [URL] {
@@ -85,32 +108,76 @@ final class PluginManager: ObservableObject {
         saveEnabledIDs()
     }
 
-    func setEnabled(_ enabled: Bool, id: String) {
-        guard let index = entries.firstIndex(where: { $0.id == id }),
-              entries[index].enabled != enabled else { return }
-        do {
-            if enabled {
-                let (bundle, metadata) = try validatedPackage(at: entries[index].url)
-                guard metadata.id == id else { throw PluginPackageError.invalidPackage }
-                try activate(bundle: bundle, metadata: metadata)
-            } else {
-                instances[id]?.deactivate()
+    func refreshSystemExtensions() async {
+        for plugin in SystemExtension.allCases {
+            guard let entry = installedEntries.first(where: { $0.systemExtension == plugin }),
+                  busyIDs.insert(entry.id).inserted else { continue }
+            defer { busyIDs.remove(entry.id) }
+            do {
+                let state = try await registry.state(of: plugin, at: entry.url)
+                guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { continue }
+                entries[index].enabled = state == .enabled
+                entries[index].error = state == .missing ? L10n.t("plugins.not_registered") : nil
+            } catch {
+                recordError(error, id: entry.id)
             }
-            entries[index].enabled = enabled
-            entries[index].error = nil
-        } catch {
-            entries[index].error = error.localizedDescription
         }
-        saveEnabledIDs()
     }
 
-    func remove(id: String) throws {
-        guard let index = entries.firstIndex(where: { $0.id == id && !$0.isBundled }) else { return }
-        try FileManager.default.removeItem(at: entries[index].url)
-        if entries[index].enabled { instances[id]?.deactivate() }
-        if instances.removeValue(forKey: id) != nil { removedIDs.insert(id) }
-        entries.remove(at: index)
-        saveEnabledIDs()
+    enum Operation {
+        case install, uninstall, enable, disable
+    }
+
+    func perform(_ operation: Operation, id: String) async {
+        guard let entry = entries.first(where: { $0.id == id }),
+              entry.installed == (operation != .install),
+              busyIDs.insert(id).inserted else { return }
+        defer { busyIDs.remove(id) }
+        do {
+            if let plugin = entry.systemExtension {
+                try await registry.configure(plugin, at: entry.url, enabled: operation == .enable,
+                                             uninstall: operation == .uninstall)
+            } else if operation == .enable || operation == .install {
+                let (bundle, metadata) = try validatedPackage(at: entry.url)
+                guard metadata.id == id else { throw PluginPackageError.invalidPackage }
+                if operation == .enable {
+                    try activate(bundle: bundle, metadata: metadata)
+                }
+            } else {
+                if operation == .uninstall && !entry.isBundled {
+                    try FileManager.default.removeItem(at: entry.url)
+                }
+                if entry.enabled { instances[id]?.deactivate() }
+            }
+
+            guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+            if operation == .uninstall && !entry.isBundled {
+                if instances.removeValue(forKey: id) != nil { removedIDs.insert(id) }
+                entries.remove(at: index)
+            } else {
+                if operation == .uninstall { uninstalled.insert(id) }
+                if operation == .install { uninstalled.remove(id) }
+                var updated = entry
+                updated.installed = operation != .uninstall
+                updated.enabled = operation == .enable
+                updated.error = nil
+                entries[index] = updated
+            }
+            saveEnabledIDs()
+        } catch {
+            if let plugin = entry.systemExtension,
+               let state = try? await registry.state(of: plugin, at: entry.url),
+               let index = entries.firstIndex(where: { $0.id == id }) {
+                entries[index].enabled = state == .enabled
+            }
+            recordError(error, id: id)
+        }
+    }
+
+    private func recordError(_ error: Error, id: String) {
+        if let index = entries.firstIndex(where: { $0.id == id }) {
+            entries[index].error = error.localizedDescription
+        }
     }
 
     func settingsView(id: String) -> AnyView? {
@@ -178,13 +245,14 @@ final class PluginManager: ObservableObject {
               let bundle = Bundle(url: url), let info = bundle.infoDictionary,
               bundle.executableURL != nil else { throw PluginPackageError.invalidPackage }
         let metadata = try PluginPackageMetadata(info: info)
-        guard metadata.id != Self.importsPreviewID else { throw PluginPackageError.invalidPackage }
+        guard SystemExtension(rawValue: metadata.id) == nil else { throw PluginPackageError.invalidPackage }
         try PluginSignature.validate(plugin: url, host: Bundle.main.bundleURL)
         return (bundle, metadata)
     }
 
     private func saveEnabledIDs() {
-        UserDefaults.standard.set(entries.filter(\.enabled).map(\.id), forKey: enabledKey)
+        let enabled = entries.filter { $0.enabled && $0.systemExtension == nil }
+        UserDefaults.standard.set(enabled.map(\.id), forKey: enabledKey)
         NotificationCenter.default.post(name: Self.entriesDidChange, object: self)
     }
 }

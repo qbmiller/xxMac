@@ -195,10 +195,10 @@ private struct ClipboardImageCaptureOptions {
 }
 
 enum ClipboardPanelTab: CaseIterable, Hashable {
+    case favorites
     case history
     case textHistory
     case imageHistory
-    case favorites
     case snippets
 
     var titleKey: String {

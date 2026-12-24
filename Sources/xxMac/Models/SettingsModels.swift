@@ -219,6 +219,7 @@ enum FunctionType: String, CaseIterable, Identifiable {
 
     // Calendar
     case calendarGeneral = "function.calendar.general"
+    case calendarAlmanac = "calendar.almanac.title"
 
     // LockJob
     case lockAIGeneral = "function.lock_ai.general"
@@ -252,6 +253,7 @@ enum FunctionType: String, CaseIterable, Identifiable {
         case .todoGeneral: return "checklist"
         case .todoWidget: return "rectangle.grid.1x2"
         case .calendarGeneral: return "calendar"
+        case .calendarAlmanac: return "book.closed"
         case .lockAIGeneral: return "lock.shield"
         case .lockAIScreen: return "display"
         case .pluginsGeneral: return "puzzlepiece.extension"
@@ -328,7 +330,8 @@ struct ToolOption: Identifiable, Hashable {
             ToolFunction(type: .todoWidget)
         ]),
         ToolOption(type: .calendar, functions: [
-            ToolFunction(type: .calendarGeneral)
+            ToolFunction(type: .calendarGeneral),
+            ToolFunction(type: .calendarAlmanac)
         ]),
         ToolOption(type: .lockAI, functions: [
             ToolFunction(type: .lockAIGeneral),

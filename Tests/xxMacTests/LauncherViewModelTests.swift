@@ -164,8 +164,8 @@ final class LauncherViewModelTests: XCTestCase {
         XCTAssertGreaterThan(frame.height, 400)
     }
 
-    func testClipboardPanelTabOrderPlacesTextHistoryBeforeImageHistory() {
-        XCTAssertEqual(ClipboardPanelTab.allCases, [.history, .textHistory, .imageHistory, .favorites, .snippets])
+    func testClipboardPanelTabOrderPlacesFavoritesFirstAndHistorySecond() {
+        XCTAssertEqual(ClipboardPanelTab.allCases, [.favorites, .history, .textHistory, .imageHistory, .snippets])
     }
 
     func testClipboardImageFilterRecognizesOnlyImageAndImg() {

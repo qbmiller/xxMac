@@ -99,13 +99,15 @@ struct CalendarFeatureView: View {
     @StateObject private var almanacPresentation: CalendarAlmanacPresentation
     @ObservedObject private var todoStore: TodoStore
     @State private var displayedMonth = Date()
-    @State private var selectedDate = Date()
+    @State private var localDate = Date()
+    private let dateSelection: Binding<Date>?
     @ObservedObject private var localization = LocalizationManager.shared
     @ObservedObject private var preferences = CalendarPreferencesStore.shared
     @ObservedObject private var plugins = PluginManager.shared
 
     init(
         showsSettings: Bool = false,
+        dateSelection: Binding<Date>? = nil,
         todoStore: TodoStore? = nil,
         onPinChanged: ((Bool) -> Void)? = nil,
         onOpenTodo: (() -> Void)? = nil,
@@ -113,6 +115,10 @@ struct CalendarFeatureView: View {
         onAlmanacVisibilityChanged: ((Bool) -> Void)? = nil
     ) {
         self.showsSettings = showsSettings
+        self.dateSelection = dateSelection
+        if let dateSelection {
+            _displayedMonth = State(initialValue: dateSelection.wrappedValue)
+        }
         self.todoStore = todoStore ?? .shared
         self.onPinChanged = onPinChanged
         self.onOpenTodo = onOpenTodo
@@ -122,6 +128,13 @@ struct CalendarFeatureView: View {
 
     private var locale: Locale {
         Locale(identifier: localization.language.localeIdentifier)
+    }
+
+    private var selection: Binding<Date> { dateSelection ?? $localDate }
+
+    private var selectedDate: Date {
+        get { selection.wrappedValue }
+        nonmutating set { selection.wrappedValue = newValue }
     }
 
     private var calendar: Calendar {
@@ -135,7 +148,7 @@ struct CalendarFeatureView: View {
         VStack(alignment: .leading, spacing: 12) {
             CalendarMonthView(
                 displayedMonth: $displayedMonth,
-                selectedDate: $selectedDate,
+                selectedDate: selection,
                 locale: locale,
                 calendar: calendar,
                 monthDays: monthDays,

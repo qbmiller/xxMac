@@ -21,6 +21,8 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTool: ToolOption? = ToolOption.allTools.first
     @State private var selectedFunction: ToolFunction? = ToolOption.allTools.first?.functions.first
+    @State private var calendarDate = Date()
+    @State private var selectedPluginID: String?
     @State private var selectedSnippetCollectionID: SnippetCollection.ID?
     @State private var selectedQuickShortcutID: QuickShortcut.ID?
     @State private var selectedRecommendationCategoryID: String?
@@ -72,7 +74,9 @@ struct SettingsView: View {
         }
         .onChange(of: selectedTool) { newValue in
             // When tool changes, select the first function of that tool
-            if newValue?.type == .recommendations {
+            if newValue?.type == .plugins {
+                selectedPluginID = nil
+            } else if newValue?.type == .recommendations {
                 recommendations.load()
                 Task { await recommendations.refresh() }
                 ensureRecommendationCategorySelection()
@@ -83,6 +87,11 @@ struct SettingsView: View {
                 ensureQuickShortcutSelection()
             } else if let tool = newValue, let firstFunc = tool.functions.first {
                 selectedFunction = firstFunc
+            }
+        }
+        .onChange(of: localization.language) { language in
+            if language == .english, selectedFunction?.type == .calendarAlmanac {
+                selectedFunction = ToolFunction(type: .calendarGeneral)
             }
         }
         .onChange(of: snippetManager.collections) { _ in
@@ -110,7 +119,7 @@ struct SettingsView: View {
         switch selectedTool?.type {
         case .quickShortcut:
             return 300
-        case .snippets:
+        case .snippets, .plugins:
             return 260
         default:
             return 240
@@ -215,7 +224,9 @@ struct SettingsView: View {
     @ViewBuilder
     private var secondaryContent: some View {
         if let tool = selectedTool {
-            if tool.type == .recommendations {
+            if tool.type == .plugins {
+                PluginSidebar(selection: $selectedPluginID)
+            } else if tool.type == .recommendations {
                 List(selection: $selectedRecommendationCategoryID) {
                     ForEach(recommendations.categories) { category in
                         Label(category.title, systemImage: category.symbol ?? "square.grid.2x2")
@@ -231,7 +242,9 @@ struct SettingsView: View {
                 QuickShortcutItemsSidebar(selection: $selectedQuickShortcutID)
             } else {
                 List(selection: $selectedFunction) {
-                    ForEach(tool.functions) { function in
+                    ForEach(tool.functions.filter {
+                        $0.type != .calendarAlmanac || localization.language != .english
+                    }) { function in
                         SettingsSidebarLabel(
                             title: function.name,
                             systemImage: function.icon,
@@ -270,8 +283,10 @@ struct SettingsView: View {
             SnippetsSettingsView(selectedCollectionID: $selectedSnippetCollectionID)
         } else if selectedTool?.type == .quickShortcut {
             QuickShortcutDetailView(selectedItemID: $selectedQuickShortcutID)
+        } else if selectedTool?.type == .plugins {
+            PluginSettingsView(selection: $selectedPluginID)
         } else if let function = selectedFunction {
-            ConfigurationView(function: function)
+            ConfigurationView(function: function, calendarDate: $calendarDate)
         } else {
             Text(L10n.t("settings.select_function"))
                 .foregroundColor(.secondary)
@@ -659,6 +674,7 @@ struct InfoRow: View {
 
 struct ConfigurationView: View {
     let function: ToolFunction
+    @Binding var calendarDate: Date
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -734,13 +750,13 @@ struct ConfigurationView: View {
         case .todoWidget:
             TodoWidgetSettingsView()
         case .calendarGeneral:
-            CalendarFeatureView(showsSettings: true)
+            CalendarFeatureView(showsSettings: true, dateSelection: $calendarDate)
+        case .calendarAlmanac:
+            CalendarAlmanacSettingsView(date: $calendarDate)
         case .lockAIGeneral:
             LockAISettingsView()
         case .lockAIScreen:
             LockAIScreenSettingsView()
-        case .pluginsGeneral:
-            PluginSettingsView()
         case .aboutInfo:
             AboutSettingsView()
         default:

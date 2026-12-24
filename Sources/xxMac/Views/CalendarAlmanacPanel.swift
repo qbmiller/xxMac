@@ -110,7 +110,7 @@ struct CalendarAlmanacAttachment: NSViewRepresentable {
                 }
             }
             panel?.contentView = NSHostingView(rootView:
-                CalendarAlmanacDetailView(date: attachment.date, locale: attachment.locale,
+                CalendarAlmanacDetailView(date: attachment.date, calendar: attachment.calendar, locale: attachment.locale,
                     entry: CalendarAlmanacStore.shared.entry(for: attachment.date, calendar: attachment.calendar),
                     onClose: { attachment.presentation.isPresented = false })
                 .background(CalendarKeyboardNavigation(onMoveDays: attachment.onMoveDays,

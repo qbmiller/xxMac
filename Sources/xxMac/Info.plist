@@ -11,7 +11,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.8</string>
+	<string>1.2.9</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -26,7 +26,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1.2.8</string>
+	<string>1.2.9</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
@@ -44,9 +44,9 @@
 				<string>Preview Text with xxMac</string>
 				<key>zh_CN</key>
 				<string>用 xxMac 预览文本</string>
-				<key>zh_TW</key>
-				<string>用 xxMac 預覽文字</string>
 				<key>zh_HK</key>
+				<string>用 xxMac 預覽文字</string>
+				<key>zh_TW</key>
 				<string>用 xxMac 預覽文字</string>
 			</dict>
 			<key>NSMessage</key>
@@ -79,14 +79,14 @@
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>com.xiaomi318.xxmac.spring-imports</string>
-			<key>UTTypeDescription</key>
-			<string>Spring Imports</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.plain-text</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>Spring Imports</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.xiaomi318.xxmac.spring-imports</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -97,6 +97,6 @@
 		</dict>
 	</array>
 	<key>XXLastUpdated</key>
-	<string>2026-11-25</string>
+	<string>2026-12-16</string>
 </dict>
 </plist>

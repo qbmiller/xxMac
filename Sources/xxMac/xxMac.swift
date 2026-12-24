@@ -1479,10 +1479,35 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDele
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.host == "finder-unlock" {
+            handleFinderUnlock(url)
+        }
         guard urls.contains(where: { TodoDeepLink.route(for: $0) == .todo }) else {
             return
         }
         TodoWindowController.shared.show()
+    }
+
+    private func handleFinderUnlock(_ url: URL) {
+        var failures: [String] = []
+        do {
+            let targets = try FinderUnlockRequest.consume(url)
+            for target in targets {
+                do {
+                    try target.unlock()
+                } catch {
+                    failures.append("\(target.url.lastPathComponent) — \(error.localizedDescription)")
+                }
+            }
+        } catch {
+            failures.append(error.localizedDescription)
+        }
+        guard !failures.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.t("plugins.finder_unlock.failure")
+        alert.informativeText = failures.joined(separator: "\n")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

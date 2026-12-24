@@ -48,6 +48,7 @@ struct CalendarAlmanacSummary: View {
 
 struct CalendarAlmanacDetailView: View {
     let date: Date
+    let calendar: Calendar
     let locale: Locale
     let entry: CalendarAlmanacEntry?
     let onClose: () -> Void
@@ -57,84 +58,157 @@ struct CalendarAlmanacDetailView: View {
             HStack {
                 Text(L10n.t("calendar.almanac.title")).font(.headline)
                 Spacer()
-                Button(action: onClose) { Image(systemName: "xmark") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(L10n.t("calendar.almanac.close"))
-            }
-            .padding(16)
-            Divider().padding(.horizontal, 16)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    dateHeading
-                    if let entry {
-                        Divider()
-                        activities("calendar.almanac.good", items: entry.good, color: .green)
-                        activities("calendar.almanac.bad", items: entry.bad, color: .red)
-                        Divider()
-                        HStack(alignment: .top, spacing: 12) {
-                            fact("calendar.almanac.god", text: "\(entry.god) · \(entry.quality)")
-                            Spacer(minLength: 0)
-                            fact("calendar.almanac.officer", text: entry.officer)
-                        }
-                        fact("calendar.almanac.clash", text: entry.clash)
-                        fact("calendar.almanac.good_gods", text: entry.goodGods.joined(separator: " "))
-                        fact("calendar.almanac.bad_gods", text: entry.badGods.joined(separator: " "))
-                        fact("calendar.almanac.level", text: entry.level)
-                        fact("calendar.almanac.peng", text: entry.peng)
-                        fact("calendar.almanac.nayin", text: entry.nayin)
-                    } else {
-                        Text(L10n.t("calendar.almanac.unavailable")).foregroundStyle(.secondary)
-                        Text(L10n.t("calendar.almanac.range")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text(L10n.t("calendar.almanac.source"))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 24, height: 24)
+                        .background(.primary.opacity(0.06), in: Circle())
+                        .contentShape(Circle())
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help(L10n.t("calendar.almanac.close"))
+                .accessibilityLabel(L10n.t("calendar.almanac.close"))
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+
+            ScrollView {
+                CalendarAlmanacContent(date: date, calendar: calendar, locale: locale, entry: entry)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+            }
+            .id(calendar.startOfDay(for: date))
         }
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
+                .allowsHitTesting(false)
         }
     }
+}
 
-    private var dateHeading: some View {
-        VStack(spacing: 5) {
-            Text(String(Calendar(identifier: .gregorian).component(.day, from: date)))
-                .font(.system(size: 54, weight: .medium, design: .rounded))
-                .foregroundStyle(.red)
+struct CalendarAlmanacContent: View {
+    let date: Date
+    let calendar: Calendar
+    let locale: Locale
+    let entry: CalendarAlmanacEntry?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            dateCard
+
             if let entry {
-                Text(entry.lunar).font(.title2.weight(.semibold))
-                Text(entry.pillars).font(.caption).foregroundStyle(.secondary)
-                if entry.solarTerm != "无" && !entry.solarTerm.isEmpty {
-                    Text(entry.solarTerm).font(.caption).foregroundStyle(.red)
+                activities("calendar.almanac.good", items: entry.good, color: .blue)
+                activities("calendar.almanac.bad", items: entry.bad, color: .red)
+                factsCard(entry)
+            } else {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(L10n.t("calendar.almanac.unavailable")).font(.subheadline.weight(.medium))
+                    Text(L10n.t("calendar.almanac.range")).font(.caption).foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
             }
-            Text(date, format: .dateTime.locale(locale).year().month().day().weekday())
-                .font(.caption).foregroundStyle(.secondary)
+
+            Text(L10n.t("calendar.almanac.source"))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 2)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var dateCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                Text(calendar.component(.day, from: date), format: .number)
+                    .font(.system(size: 50, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    if let entry {
+                        Text(L10n.f("calendar.lunar_format", entry.lunar))
+                            .font(.title3.weight(.semibold))
+                    }
+                    Text(date, format: Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+                        .year().month().day().weekday(.wide))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let entry {
+                Divider()
+                HStack(spacing: 6) {
+                    Text(L10n.f("calendar.almanac.zodiac_year", entry.zodiac))
+                        .fontWeight(.semibold)
+                    Text(entry.pillars)
+                        .foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+
+                HStack(spacing: 8) {
+                    Label(entry.clash, systemImage: "arrow.left.and.right")
+                    if entry.solarTerm != "无", !entry.solarTerm.isEmpty {
+                        Label(entry.solarTerm, systemImage: "sun.max")
+                    }
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color.orange.opacity(0.11), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func activities(_ key: String, items: [String], color: Color) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(L10n.t(key))
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(color)
-                .padding(5)
-                .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                .frame(width: 27, height: 27)
+                .background(color.opacity(0.15), in: Circle())
+
             CalendarAlmanacActivityLayout {
                 ForEach(Array((items.isEmpty ? ["—"] : items).enumerated()), id: \.offset) { _, item in
-                    Text(item).font(.subheadline).fixedSize()
+                    Text(item)
+                        .font(.subheadline)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
+                        .fixedSize()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 4)
+            .padding(.vertical, 2)
         }
+        .padding(10)
+        .background(color.opacity(0.065), in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func factsCard(_ entry: CalendarAlmanacEntry) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                fact("calendar.almanac.god", text: "\(entry.god) · \(entry.quality)")
+                fact("calendar.almanac.officer", text: entry.officer)
+                fact("calendar.almanac.nayin", text: entry.nayin)
+            }
+            Divider()
+            fact("calendar.almanac.good_gods", text: entry.goodGods.joined(separator: " "))
+            fact("calendar.almanac.bad_gods", text: entry.badGods.joined(separator: " "))
+            fact("calendar.almanac.level", text: entry.level)
+            fact("calendar.almanac.peng", text: entry.peng.replacingOccurrences(of: ",", with: "\n"))
+        }
+        .padding(14)
+        .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func fact(_ key: String, text: String) -> some View {
@@ -144,6 +218,7 @@ struct CalendarAlmanacDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -170,11 +245,11 @@ private struct CalendarAlmanacActivityLayout: Layout {
             let size = view.sizeThatFits(.unspecified)
             if x > 0 && x + size.width > width {
                 x = 0
-                y += rowHeight + 6
+                y += rowHeight + 4
                 rowHeight = 0
             }
             positions.append(CGPoint(x: x, y: y))
-            x += size.width + 8
+            x += size.width + 4
             rowHeight = max(rowHeight, size.height)
         }
         return (CGSize(width: width, height: y + rowHeight), positions)

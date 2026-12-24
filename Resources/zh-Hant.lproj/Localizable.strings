@@ -545,7 +545,7 @@
 "calendar.choose_month" = "選擇年月";
 "calendar.year" = "年";
 "calendar.month" = "月";
-"common.calendar_config_desc" = "日曆偏好儲存在 preferences.json。農曆日期由系統自動計算；節日規則、節氣及除夕日期表和年度放假/補班資料隨應用內建，放假/補班以 calendar_holidays.json 為準，不會推算未來年度。年月選擇僅用於目前瀏覽，不儲存。 日曆中的待辦直接讀寫現有 todo.db，與 Todo 主視窗及小元件共用資料，不新增檔案。快速新增預設截止於所選日 18:00。清單固定高度、內部捲動；選取日期、顯示已完成及固定彈窗僅於本次瀏覽有效，不儲存。 黃曆資料由 cnlunar 離線產生，內建於應用 Resources/Almanac，支援 1901-02-19 至 2099-12-31；無需 Python、背景程序或連網，不在設定目錄新增檔案。黃曆展開狀態僅於本次瀏覽有效。";
+"common.calendar_config_desc" = "日曆偏好儲存在 preferences.json。農曆日期由系統自動計算；節日規則、節氣及除夕日期表和年度放假/補班資料隨應用內建，放假/補班以 calendar_holidays.json 為準，不會推算未來年度。年月選擇僅用於目前瀏覽，不儲存。 日曆中的待辦直接讀寫現有 todo.db，與 Todo 主視窗及小元件共用資料，不新增檔案。快速新增預設截止於所選日 18:00。清單固定高度、內部捲動；選取日期、顯示已完成及固定彈窗僅於本次瀏覽有效，不儲存。 黃曆資料由 cnlunar 離線產生，內建於應用 Resources/Almanac，支援 1901-02-19 至 2099-12-31；無需 Python、背景程序或連網，不在設定目錄新增檔案。黃曆展開狀態僅於本次瀏覽有效。 設定中可從「日曆 > 黃曆」查看詳情，與「月曆」共用所選日期；所選日期僅於本次瀏覽有效。";
 
 "about.automatic_install" = "自動安裝更新並重新啟動";
 
@@ -654,6 +654,10 @@
 
 // Offline calendar almanac
 "calendar.almanac.title" = "黃曆";
+"calendar.almanac.date" = "日期";
+"calendar.almanac.previous_day" = "前一天";
+"calendar.almanac.next_day" = "後一天";
+"calendar.almanac.zodiac_year" = "%@年";
 "calendar.almanac.good" = "宜";
 "calendar.almanac.bad" = "忌";
 "calendar.almanac.toggle" = "展開或收合黃曆詳情";
@@ -671,24 +675,44 @@
 "calendar.almanac.nayin" = "納音";
 
 "tool.plugins" = "擴充功能";
-"function.plugins.general" = "已安裝擴充功能";
-"plugins.install" = "安裝擴充功能…";
-"plugins.remove" = "移除擴充功能";
+"function.plugins.general" = "擴充功能中心";
+"plugins.install" = "從本機安裝…";
+"plugins.remove" = "解除安裝";
 "plugins.cancel" = "取消";
-"plugins.remove_confirm" = "從 xxMac 移除此擴充功能？";
+"plugins.remove_confirm" = "解除安裝「%@」並刪除本機的擴充套件？重新安裝需要原始套件。";
 "plugins.imports.title" = "Spring Imports 快速查看";
 "plugins.imports.help" = "在 Finder 選取 .imports 檔案後按空白鍵預覽。如未生效，請在「系統設定 → 一般 → 登入項目與擴充功能 → 快速查看」中啟用 xxMac Spring Imports。";
-"plugins.imports.missing" = "打包並安裝 xxMac 應用程式後可使用 Finder 預覽。";
 "plugins.imports.suffixes" = "自訂副檔名";
 "plugins.imports.save" = "儲存副檔名";
 "plugins.imports.suffixes_help" = "用逗號或空格分隔多個副檔名。儲存後，在 Finder 中按一下檔案右鍵，選擇「服務 → 用 xxMac 預覽文字」。";
 "plugins.imports.invalid_suffix" = "請輸入有效的副檔名，例如 .conf 或 .config.json。";
 "plugins.imports.select_one" = "請在 Finder 中選取一個檔案。";
+"plugins.finder_unlock.title" = "Finder 解除唯讀";
+"plugins.finder_unlock.failure" = "無法解除唯讀";
+"plugins.finder_unlock.help" = "在 Finder 按一下從微信複製的唯讀檔案右鍵，選擇「解除唯讀」。可編輯的檔案不顯示此選單。部分 macOS 版本會在「登入項目與擴充功能 → xxMac」中將此開關顯示為「檔案提供者」。";
 "plugins.imports.unmatched" = "請先在 xxMac 的「設定 → 擴充套件」中加入此檔案的副檔名。";
+"plugins.remove_bundled" = "解除安裝「%@」會停用它並從已安裝清單移除。內建套件和設定會保留，可隨時從擴充功能中心重新安裝。";
+"plugins.add" = "安裝";
+"plugins.installed" = "已安裝擴充功能";
+"plugins.enabled" = "已啟用";
+"plugins.disabled" = "已停用";
+"plugins.configure" = "設定";
+"plugins.search" = "搜尋擴充功能名稱或用途";
+"plugins.no_results" = "沒有符合的擴充功能";
+"plugins.grid" = "格狀";
+"plugins.list" = "列表";
+"plugins.finder_unlock.summary" = "按右鍵解除微信附件等檔案的唯讀或鎖定狀態。";
+"plugins.imports.summary" = "按空白鍵預覽 .imports 檔案，支援自訂文字副檔名。";
+"plugins.charge.summary" = "僅充電模式會中斷外接顯示並保留 USB-C 供電。";
+"plugins.enable_settings" = "啟用後可調整此擴充功能的設定。";
+"plugins.manage_system" = "開啟系統擴充功能設定";
+"plugins.system_error" = "無法更新系統擴充功能狀態，請檢查「系統設定 → 一般 → 登入項目與擴充功能」。";
+"plugins.not_registered" = "目前應用程式的擴充功能尚未註冊，按一下啟用可重新註冊。";
+"plugins.preview_disabled" = "請先在 xxMac 擴充功能中心安裝並啟用 Spring Imports 快速查看。";
 "plugins.error.invalid_package" = "此檔案不是有效的 xxMac 擴充套件。";
 "plugins.error.incompatible_api" = "此擴充功能與目前的 xxMac PluginKit 版本不相容。";
 "plugins.error.untrusted_signature" = "擴充功能必須與 xxMac 使用相同的簽章團隊或身分。";
 "plugins.error.already_installed" = "已安裝相同識別碼的擴充功能。";
 "plugins.error.restart_required" = "請重新啟動 xxMac 後再安裝此擴充功能。";
 "plugins.error.missing_factory" = "擴充功能的進入點類別未實作 XXMacPluginFactory。";
-"common.plugins_config_desc" = "擴充套件儲存在本機的 ~/Library/Application Support/xxMac/Plugins。Spring Imports 的自訂副檔名儲存在設定目錄的 preferences.json，支援設定移轉與匯出。";
+"common.plugins_config_desc" = "本機安裝的擴充套件儲存在 ~/Library/Application Support/xxMac/Plugins。安裝狀態、開關和擴充功能中心檢視方式保存在本機。Spring Imports 自訂副檔名儲存在 preferences.json，支援移轉和匯出。";
